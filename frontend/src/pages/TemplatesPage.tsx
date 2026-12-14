@@ -52,13 +52,8 @@ export const TemplatesPage = () => {
 
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    const pool = [...templates];
-    // Shuffle so the wall never reads alphabetically. Fisher-Yates,
-    // re-run only when the catalogue itself reloads.
-    for (let i = pool.length - 1; i > 0; i -= 1) {
-      const j = Math.floor(Math.random() * (i + 1));
-      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
-    }
+    // Newest additions first: the catalogue reads back to front.
+    const pool = [...templates].reverse();
     if (!needle) return pool;
     return pool.filter(
       (template) =>
