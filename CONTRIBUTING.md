@@ -120,4 +120,4 @@ See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
 ## License
 
 By contributing, you agree that your contributions will be licensed under the
-[MIT License](LICENSE).
+same personal, non-commercial terms in [LICENSE](LICENSE) (CC BY-NC 4.0).
