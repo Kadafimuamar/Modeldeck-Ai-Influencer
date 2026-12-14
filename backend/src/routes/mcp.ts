@@ -1,263 +1,199 @@
 /**
- * MCP endpoint.
+ * MCP endpoint — a spec-complete Model Context Protocol server over
+ * Streamable HTTP, in the style of FastMCP (declarative catalogue in
+ * `mcp/catalog.ts`, shared executor in `mcp/executor.ts`).
  *
- *   POST /api/mcp
+ *   POST /api/mcp   JSON-RPC 2.0 (tools, resources, prompts)
+ *   GET  /api/mcp   SSE event stream (lets IDE clients probe/discover)
+ *   POST /mcp       alias of /api/mcp (bare-host clients)
  *
- * A JSON-RPC 2.0 endpoint speaking the Model Context Protocol, so Claude,
- * Cursor or any MCP client can drive ModelDeck from a normal conversation:
- * list the catalogue, start a generation, check a job, list the caller's
- * characters, and check the credit balance.
+ * Auth is the same session token as the rest of the API: either
+ * `Authorization: Bearer <token>` or `?token=<token>` for SSE clients
+ * that cannot set headers on the event stream.
  *
- * The endpoint uses the same session token as the rest of the API, sent as a
- * bearer token. There is no separate MCP credential.
+ * Transports serving this same surface:
+ *   - Streamable HTTP here (Cursor, VS Code, Claude Desktop remote,
+ *     MCP Inspector, any HTTP assistant)
+ *   - stdio via `npm run mcp` / `node dist/mcp/stdio.js` (local IDE spawn)
  */
 
-import type { FastifyInstance } from "fastify";
-import { z } from "zod";
+import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AppContext } from "../context.js";
-import { findModel, publicCatalogue } from "../models/registry.js";
-import { priceRun } from "../models/pricing.js";
-import { requireUser } from "./auth.js";
-import { ProviderError } from "../providers/types.js";
+import { verifyToken } from "../auth/token.js";
+import { PROMPTS, RESOURCES, TOOLS } from "../mcp/catalog.js";
+import { executeTool, getPrompt, readResource, SERVER_INFO } from "../mcp/executor.js";
 
-const PROTOCOL_VERSION = "2025-06-18";
-
-interface McpTool {
-  name: string;
-  description: string;
-  inputSchema: Record<string, unknown>;
+type JsonRpcId = string | number | null;
+interface JsonRpcBody {
+  jsonrpc?: string;
+  id?: JsonRpcId;
+  method?: string;
+  params?: Record<string, unknown>;
 }
 
-const TOOLS: McpTool[] = [
-  {
-    name: "list_models",
-    description:
-      "List every image, video, upscale and understanding model available, with its cost and accepted inputs.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "list_avatars",
-    description:
-      "List the caller's saved characters (influencers). Use one as the reference image for a consistent character.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-  {
-    name: "generate",
-    description:
-      "Start a generation. Returns a job id immediately; poll job_status for the result.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        modelKey: { type: "string", description: "Model key from list_models." },
-        prompt: { type: "string" },
-        images: {
-          type: "array",
-          items: { type: "string" },
-          description: "Reference image URLs (for character consistency).",
-        },
-        aspectRatio: { type: "string" },
-        duration: { type: "string" },
-      },
-      required: ["modelKey"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "job_status",
-    description: "Report the state and output of a generation job.",
-    inputSchema: {
-      type: "object",
-      properties: { jobId: { type: "string" } },
-      required: ["jobId"],
-      additionalProperties: false,
-    },
-  },
-  {
-    name: "credit_balance",
-    description: "Report the caller's remaining credit balance.",
-    inputSchema: { type: "object", properties: {}, additionalProperties: false },
-  },
-];
-
-const textResult = (value: unknown): { content: Array<{ type: "text"; text: string }> } => ({
+const textResult = (value: unknown) => ({
   content: [{ type: "text", text: JSON.stringify(value, null, 1) }],
 });
 
-const generateInput = z.object({
-  modelKey: z.string().min(1),
-  prompt: z.string().max(20_000).optional(),
-  images: z.array(z.string().url()).max(8).optional(),
-  aspectRatio: z.string().max(32).optional(),
-  duration: z.string().max(16).optional(),
-});
+const ok = (reply: FastifyReply, id: JsonRpcId, result: unknown) =>
+  reply.send({ jsonrpc: "2.0", id, result });
 
-export const registerMcpRoutes = (app: FastifyInstance, context: AppContext): void => {
-  app.post("/api/mcp", async (request, reply) => {
-    const user = requireUser(request, reply);
-    if (!user) return reply;
+const fail = (reply: FastifyReply, id: JsonRpcId, code: number, message: string) =>
+  reply.send({ jsonrpc: "2.0", id, error: { code, message } });
 
-    const body = request.body as {
-      jsonrpc?: string;
-      id?: string | number | null;
-      method?: string;
-      params?: Record<string, unknown>;
-    };
-    if (body?.jsonrpc !== "2.0" || typeof body.method !== "string") {
-      return reply.code(400).send({
-        jsonrpc: "2.0",
-        error: { code: -32600, message: "Invalid JSON-RPC request." },
-        id: body?.id ?? null,
+/** Bearer header, falling back to ?token= for SSE-side clients. */
+const tokenFor = (request: FastifyRequest): string | null => {
+  const header = request.headers.authorization;
+  if (typeof header === "string" && header.startsWith("Bearer ")) {
+    return header.slice("Bearer ".length).trim();
+  }
+  const query = request.query as { token?: unknown };
+  return typeof query.token === "string" && query.token.length > 0 ? query.token : null;
+};
+
+const userForMcp = (context: AppContext, request: FastifyRequest) => {
+  const token = tokenFor(request);
+  if (!token) return null;
+  const verified = verifyToken(token, context.config.JWT_SECRET);
+  if (!verified.ok) return null;
+  return context.users.findById(verified.claims.sub) ?? null;
+};
+
+const handleRpc = async (
+  context: AppContext,
+  request: FastifyRequest,
+  reply: FastifyReply,
+  body: JsonRpcBody,
+): Promise<FastifyReply> => {
+  if (body?.jsonrpc !== "2.0" || typeof body.method !== "string") {
+    return reply
+      .code(400)
+      .send({ jsonrpc: "2.0", error: { code: -32600, message: "Invalid JSON-RPC request." }, id: body?.id ?? null });
+  }
+  const id: JsonRpcId = body.id ?? null;
+  const params = body.params ?? {};
+
+  switch (body.method) {
+    case "initialize":
+      return ok(reply, id, {
+        protocolVersion: SERVER_INFO.protocolVersion,
+        capabilities: { tools: {}, resources: {}, prompts: {} },
+        serverInfo: { name: SERVER_INFO.name, version: SERVER_INFO.version },
       });
-    }
-    const id = body.id ?? null;
 
-    switch (body.method) {
-      case "initialize":
-        return reply.send({
-          jsonrpc: "2.0",
-          id,
-          result: {
-            protocolVersion: PROTOCOL_VERSION,
-            capabilities: { tools: {} },
-            serverInfo: { name: "modeldeck", version: "0.1.0" },
-          },
-        });
+    case "notifications/initialized":
+      return reply.code(202).send();
 
-      case "notifications/initialized":
-        return reply.code(202).send();
+    case "ping":
+      return ok(reply, id, {});
 
-      case "tools/list":
-        return reply.send({ jsonrpc: "2.0", id, result: { tools: TOOLS } });
+    case "tools/list":
+      return ok(reply, id, { tools: TOOLS });
 
-      case "tools/call": {
-        const name = body.params?.["name"];
-        const args = (body.params?.["arguments"] ?? {}) as Record<string, unknown>;
-        try {
-          if (name === "list_models") {
-            return reply.send({
-              jsonrpc: "2.0",
-              id,
-              result: textResult({ models: publicCatalogue() }),
-            });
-          }
-          if (name === "list_avatars") {
-            return reply.send({
-              jsonrpc: "2.0",
-              id,
-              result: textResult({
-                influencers: context.collections.listInfluencers(user.id),
-              }),
-            });
-          }
-          if (name === "credit_balance") {
-            return reply.send({
-              jsonrpc: "2.0",
-              id,
-              result: textResult({
-                balanceMillicredits: user.balanceMillicredits,
-                balanceCredits: user.balanceMillicredits / 1000,
-              }),
-            });
-          }
-          if (name === "job_status") {
-            const jobId = String(args["jobId"] ?? "");
-            const job = context.jobs.getForUser(jobId, user.id);
-            if (!job) {
-              return reply.send({
-                jsonrpc: "2.0",
-                id,
-                error: { code: -32602, message: "Unknown job." },
-              });
-            }
-            return reply.send({
-              jsonrpc: "2.0",
-              id,
-              result: textResult({
-                jobId: job.id,
-                status: job.state,
-                modelKey: job.modelKey,
-                error: job.error,
-                output: job.assets,
-              }),
-            });
-          }
-          if (name === "generate") {
-            const parsed = generateInput.safeParse(args);
-            if (!parsed.success) {
-              return reply.send({
-                jsonrpc: "2.0",
-                id,
-                error: { code: -32602, message: parsed.error.issues[0]?.message },
-              });
-            }
-            const model = findModel(parsed.data.modelKey);
-            if (!model) {
-              return reply.send({
-                jsonrpc: "2.0",
-                id,
-                error: { code: -32602, message: "Unknown model." },
-              });
-            }
-            const provider = context.providerFor(model.provider);
-            if (!provider?.configured) {
-              return reply.send({
-                jsonrpc: "2.0",
-                id,
-                error: { code: -32000, message: `${model.provider} is not configured.` },
-              });
-            }
-            const price = priceRun(model, {
-              durationSeconds: parsed.data.duration
-                ? Number(parsed.data.duration)
-                : undefined,
-              edit: (parsed.data.images?.length ?? 0) > 0,
-            });
-            const submitted = await provider.submit(model, {
-              prompt: parsed.data.prompt,
-              images: parsed.data.images,
-              aspectRatio: parsed.data.aspectRatio,
-              duration: parsed.data.duration,
-            });
-            const job = context.jobs.create({
-              userId: user.id,
-              modelKey: model.key,
-              provider: model.provider,
-              providerJobId: submitted.providerJobId,
-              prompt: parsed.data.prompt ?? "",
-              referenceImages: parsed.data.images ?? [],
-              costMillicredits: price.millicredits,
-            });
-            context.users.addBalance(user.id, -price.millicredits);
-            return reply.send({
-              jsonrpc: "2.0",
-              id,
-              result: textResult({ jobId: job.id, status: job.state }),
-            });
-          }
-          return reply.send({
-            jsonrpc: "2.0",
-            id,
-            error: { code: -32601, message: `Unknown tool "${String(name)}".` },
-          });
-        } catch (cause) {
-          const message =
-            cause instanceof ProviderError || cause instanceof Error
-              ? cause.message
-              : "The tool call failed.";
-          return reply.send({
-            jsonrpc: "2.0",
-            id,
-            error: { code: -32000, message },
+    case "resources/list":
+      return ok(reply, id, { resources: RESOURCES });
+
+    case "prompts/list":
+      return ok(reply, id, { prompts: PROMPTS });
+
+    case "tools/call":
+    case "resources/read":
+    case "prompts/get": {
+      const user = userForMcp(context, request);
+      if (!user) return fail(reply, id, -32001, "Sign in required: pass Authorization: Bearer <token>.");
+      try {
+        if (body.method === "tools/call") {
+          const result = await executeTool(context, user, String(params["name"] ?? ""), params["arguments"] ?? {});
+          return ok(reply, id, textResult(result));
+        }
+        if (body.method === "resources/read") {
+          const contents = await readResource(context, user, String(params["uri"] ?? ""));
+          return ok(reply, id, {
+            contents: [
+              {
+                uri: String(params["uri"] ?? ""),
+                mimeType: "application/json",
+                text: JSON.stringify(contents, null, 1),
+              },
+            ],
           });
         }
+        const prompt = await getPrompt(
+          context,
+          user,
+          String(params["name"] ?? ""),
+          (params["arguments"] ?? {}) as Record<string, unknown>,
+        );
+        return ok(reply, id, { description: String(params["name"] ?? ""), messages: prompt.messages });
+      } catch (cause) {
+        const message = cause instanceof Error ? cause.message : "The MCP call failed.";
+        const unknownTool = message.startsWith("Unknown tool");
+        return fail(reply, id, unknownTool ? -32601 : -32000, message);
       }
-
-      default:
-        return reply.send({
-          jsonrpc: "2.0",
-          id,
-          error: { code: -32601, message: `Unknown method "${body.method}".` },
-        });
     }
-  });
+
+    default:
+      return fail(reply, id, -32601, `Unknown method "${body.method}".`);
+  }
+};
+
+export const registerMcpRoutes = (app: FastifyInstance, context: AppContext): void => {
+  const post = async (request: FastifyRequest, reply: FastifyReply) =>
+    handleRpc(context, request, reply, (request.body ?? {}) as JsonRpcBody);
+
+  // Batch support: some clients send an array of requests.
+  const postBatch = async (request: FastifyRequest, reply: FastifyReply) => {
+    if (Array.isArray(request.body)) {
+      const out: unknown[] = [];
+      for (const item of request.body as JsonRpcBody[]) {
+        const fake = { send: (v: unknown) => v, code: () => ({ send: (v: unknown) => v }) };
+        out.push(await handleRpc(context, request, fake as unknown as FastifyReply, item));
+      }
+      return reply.send(out);
+    }
+    return post(request, reply);
+  };
+
+  app.post("/api/mcp", postBatch);
+  app.post("/mcp", postBatch);
+
+  // SSE discovery stream: keeps IDE clients that probe GET happy and emits
+  // the server identity + catalogue version as the first event.
+  const sse = async (request: FastifyRequest, reply: FastifyReply) => {
+    const user = userForMcp(context, request);
+    if (!user) {
+      return reply.code(401).send({ error: "unauthorized", message: "Sign in required." });
+    }
+    reply.raw.writeHead(200, {
+      "content-type": "text/event-stream",
+      "cache-control": "no-cache",
+      connection: "keep-alive",
+      "access-control-allow-origin": "*",
+    });
+    reply.raw.write(
+      `event: endpoint\ndata: ${JSON.stringify({ endpoint: "/api/mcp", server: SERVER_INFO, tools: TOOLS.length, resources: RESOURCES.length, prompts: PROMPTS.length })}\n\n`,
+    );
+    const timer = setInterval(() => {
+      try {
+        reply.raw.write(": keep-alive\n\n");
+      } catch {
+        clearInterval(timer);
+      }
+    }, 25_000);
+    request.raw.on("close", () => clearInterval(timer));
+    return reply;
+  };
+
+  app.get("/api/mcp", sse);
+  app.get("/mcp", sse);
+
+  // Capability document for humans and for clients that fetch before dialing.
+  app.get("/api/mcp/capabilities", async () => ({
+    server: SERVER_INFO,
+    endpoint: "/api/mcp",
+    transports: ["streamable-http", "sse", "stdio"],
+    tools: TOOLS.map((t) => t.name),
+    resources: RESOURCES.map((r) => r.uri),
+    prompts: PROMPTS.map((p) => p.name),
+  }));
 };

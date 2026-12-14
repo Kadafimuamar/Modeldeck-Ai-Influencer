@@ -1,0 +1,18 @@
+{
+  "mcpServers": {
+    "modeldeck-stdio": {
+      "command": "npx",
+      "args": ["-y", "tsx", "C:/Users/Akshay/Desktop/modeldeck/backend/src/mcp/stdio.ts"],
+      "env": {
+        "MODELDECK_URL": "http://127.0.0.1:8787",
+        "MODELDECK_TOKEN": "<paste modeldeck:token from the studio localStorage>"
+      }
+    },
+    "modeldeck-http": {
+      "url": "http://127.0.0.1:8787/api/mcp",
+      "headers": {
+        "Authorization": "Bearer <paste modeldeck:token from the studio localStorage>"
+      }
+    }
+  }
+}

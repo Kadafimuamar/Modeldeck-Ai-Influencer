@@ -317,6 +317,11 @@ export const api = {
       "/api/studio/credits",
     ),
 
+  capabilities: () =>
+    request<{ server: { name: string; version: string }; tools: string[]; resources: string[]; prompts: string[] }>(
+      "/api/mcp/capabilities",
+    ),
+
   generate: (input: {
     modelKey: string;
     prompt?: string;
