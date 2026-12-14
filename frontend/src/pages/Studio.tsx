@@ -4,6 +4,7 @@ import { useAuth } from "../lib/auth";
 import { ModelPicker } from "../components/ModelPicker";
 import { MentionInput, mentionedCharacters } from "../components/MentionInput";
 import { uploadReference } from "../lib/upload";
+import { toast } from "../components/Toast";
 
 /** Which family of models a studio tab shows. */
 export type StudioMode = "image" | "video" | "upscale";
@@ -133,8 +134,12 @@ export const Studio = ({ mode = "image" }: { mode?: StudioMode }) => {
         })),
       );
       await refresh();
+      toast("Generation complete — find it in your library");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "The generation failed.");
+      const message =
+        cause instanceof Error ? cause.message : "The generation failed.";
+      setError(message);
+      toast(message, "err");
     } finally {
       setBusy(false);
       setStatus(null);

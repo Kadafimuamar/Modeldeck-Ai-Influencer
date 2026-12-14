@@ -66,6 +66,11 @@ a {
 }
 
 h1 {
+  font-family:
+    "Space Grotesk",
+    "Inter",
+    system-ui,
+    sans-serif;
   font-size: clamp(32px, 5vw, 58px);
   line-height: 1.04;
   letter-spacing: -0.035em;
@@ -73,6 +78,11 @@ h1 {
   margin: 0 0 10px;
 }
 h2 {
+  font-family:
+    "Space Grotesk",
+    "Inter",
+    system-ui,
+    sans-serif;
   font-size: 22px;
   letter-spacing: -0.02em;
   margin: 0 0 8px;
@@ -298,6 +308,11 @@ label select {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  font-family:
+    "Space Grotesk",
+    "Inter",
+    system-ui,
+    sans-serif;
   font-weight: 700;
   font-size: 19px;
   letter-spacing: -0.02em;
@@ -581,6 +596,12 @@ label select {
   background: rgba(255, 255, 255, 0.04);
   color: var(--text);
   font-weight: 500;
+  padding: 10px 18px;
+  transition:
+    background 0.18s ease,
+    border-color 0.18s ease,
+    transform 0.18s ease,
+    box-shadow 0.18s ease;
 }
 .button-like:hover {
   text-decoration: none;
@@ -932,6 +953,15 @@ button.model.selected {
   aspect-ratio: 1;
   object-fit: cover;
   background: #000;
+  transition: transform 0.3s ease;
+}
+.result:hover img {
+  transform: scale(1.03);
+}
+@media (prefers-reduced-motion: reduce) {
+  .result img {
+    transition: none;
+  }
 }
 .result figcaption {
   padding: 9px 12px;
@@ -973,6 +1003,18 @@ button.model.selected {
   object-fit: cover;
   display: block;
   background: var(--bg-2);
+  transition: transform 0.3s ease;
+}
+.template:hover img {
+  transform: scale(1.045);
+}
+@media (prefers-reduced-motion: reduce) {
+  .template img {
+    transition: none;
+  }
+  .template:hover {
+    transform: none;
+  }
 }
 .template .template-name {
   padding: 8px 10px 10px;
@@ -983,6 +1025,49 @@ button.model.selected {
   display: block;
   color: var(--faint);
   font-size: 11px;
+}
+
+/* Look preview lightbox: large portrait left, actions right. */
+.look-modal {
+  display: grid;
+  grid-template-columns: minmax(0, 340px) minmax(0, 280px);
+  padding: 0;
+  overflow: hidden;
+  max-width: 660px;
+  width: 100%;
+}
+.look-modal-img {
+  width: 100%;
+  height: 100%;
+  min-height: 420px;
+  max-height: 72vh;
+  object-fit: cover;
+  display: block;
+  background: var(--bg-2);
+}
+.look-modal-body {
+  padding: 22px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  justify-content: center;
+}
+.look-modal-body h2 {
+  margin: 0;
+}
+.look-modal-body p {
+  margin: 0;
+}
+@media (max-width: 620px) {
+  .look-modal {
+    grid-template-columns: 1fr;
+    max-height: 88vh;
+    overflow-y: auto;
+  }
+  .look-modal-img {
+    min-height: 0;
+    max-height: 46vh;
+  }
 }
 
 /* ── Characters ───────────────────────────────────────────────────────── */
@@ -1595,6 +1680,118 @@ pre.code {
   font-size: 12px;
 }
 
+/* ── P1 fix pack: previously undefined classes + a11y ───────────────────── */
+
+.boot {
+  min-height: 100vh;
+  display: grid;
+  place-items: center;
+  color: var(--muted);
+}
+
+.grid-2 {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+@media (max-width: 560px) {
+  .grid-2 {
+    grid-template-columns: 1fr;
+  }
+}
+
+.model-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+.model-section {
+  margin-bottom: 18px;
+}
+.model-section h2 {
+  font-size: 15px;
+  margin: 4px 0 8px;
+}
+
+.table {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid var(--line);
+  border-radius: var(--r-md);
+  overflow: hidden;
+  margin-top: 12px;
+}
+.table-row {
+  display: grid;
+  grid-template-columns:
+    minmax(0, 1.6fr) minmax(0, 1.2fr)
+    auto auto;
+  gap: 4px 14px;
+  align-items: baseline;
+  padding: 11px 14px;
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+}
+.table-row:first-child {
+  border-top: 0;
+}
+.table-row:nth-child(even) {
+  background: rgba(255, 255, 255, 0.02);
+}
+@media (max-width: 680px) {
+  .table-row {
+    grid-template-columns: 1fr;
+    gap: 2px;
+  }
+}
+
+.agent-main {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+}
+
+main.legal {
+  max-width: 760px;
+}
+
+.chip.outline {
+  background: transparent;
+  border-color: var(--line-strong);
+  color: var(--muted);
+}
+.chip.outline:hover:not(:disabled) {
+  color: var(--text);
+  border-color: rgba(255, 45, 138, 0.5);
+}
+
+:focus-visible {
+  outline: 2px solid var(--pink-2);
+  outline-offset: 2px;
+}
+
+/* Scrollable tab bar: fade the trailing edge so overflow is discoverable. */
+.topbar {
+  -webkit-mask-image: linear-gradient(90deg, #000 96%, transparent);
+  mask-image: linear-gradient(90deg, #000 96%, transparent);
+}
+
+/* Landing arc dots: 28px hit targets with a 7px visual. */
+.arc-dot {
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  background: transparent;
+  border: 0;
+  padding: 0;
+}
+.arc-dot > span {
+  display: block;
+  height: 7px;
+  border-radius: 9px;
+}
+
 /* ── Modal ────────────────────────────────────────────────────────────── */
 
 .modal-backdrop {
@@ -1615,4 +1812,83 @@ pre.code {
 }
 .modal p {
   color: var(--muted);
+}
+
+/* ── Toasts ───────────────────────────────────────────────────────────── */
+
+.toasts {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  transform: translateX(-50%);
+  z-index: 80;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  align-items: center;
+  pointer-events: none;
+  width: max-content;
+  max-width: min(480px, calc(100vw - 48px));
+}
+.toast {
+  background: var(--card-2);
+  border: 1px solid var(--line-strong);
+  border-radius: 999px;
+  padding: 10px 18px;
+  font-size: 14px;
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
+  animation: toast-in 0.25s ease;
+}
+.toast.ok {
+  border-color: rgba(46, 213, 115, 0.5);
+}
+.toast.err {
+  border-color: rgba(248, 113, 113, 0.55);
+  color: #fca5a5;
+}
+@keyframes toast-in {
+  from {
+    opacity: 0;
+    transform: translateY(8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast {
+    animation: none;
+  }
+  .arc-card {
+    transition: none;
+  }
+}
+
+/* ── Skeletons ────────────────────────────────────────────────────────── */
+
+.skel {
+  border-radius: var(--r-md);
+  background: linear-gradient(
+    100deg,
+    rgba(255, 255, 255, 0.04) 30%,
+    rgba(255, 255, 255, 0.1) 50%,
+    rgba(255, 255, 255, 0.04) 70%
+  );
+  background-size: 200% 100%;
+  animation: skel 1.4s ease infinite;
+  min-height: 120px;
+}
+@keyframes skel {
+  from {
+    background-position: 180% 0;
+  }
+  to {
+    background-position: -80% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .skel {
+    animation: none;
+  }
 }

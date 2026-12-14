@@ -15,6 +15,7 @@ import { ModelsPage } from "./pages/ModelsPage";
 import { LegalPage } from "./pages/LegalPage";
 import { TopBar } from "./components/TopBar";
 import { AgeGate } from "./components/AgeGate";
+import { Toasts } from "./components/Toast";
 import { SpicyStudio } from "./pages/SpicyStudio";
 
 export const App = () => {
@@ -26,14 +27,17 @@ export const App = () => {
 
   if (!user) {
     return (
-      <Routes>
-        <Route path="/" element={<Landing />} />
-        <Route path="/signin" element={<AuthPage mode="signin" />} />
-        <Route path="/register" element={<AuthPage mode="register" />} />
-        <Route path="/terms" element={<LegalPage kind="terms" />} />
-        <Route path="/privacy" element={<LegalPage kind="privacy" />} />
-        <Route path="*" element={<Navigate to="/" replace />} />
-      </Routes>
+      <>
+        <Routes>
+          <Route path="/" element={<Landing />} />
+          <Route path="/signin" element={<AuthPage mode="signin" />} />
+          <Route path="/register" element={<AuthPage mode="register" />} />
+          <Route path="/terms" element={<LegalPage kind="terms" />} />
+          <Route path="/privacy" element={<LegalPage kind="privacy" />} />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+        <Toasts />
+      </>
     );
   }
 
@@ -60,6 +64,7 @@ export const App = () => {
         <Route path="/privacy" element={<LegalPage kind="privacy" />} />
         <Route path="*" element={<Navigate to="/studio" replace />} />
       </Routes>
+      <Toasts />
     </div>
   );
 };

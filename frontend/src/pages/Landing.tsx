@@ -163,18 +163,18 @@ export const Landing = () => {
             <button
               key={look.file}
               type="button"
+              className="arc-dot"
               aria-label={`Show ${look.name}`}
               onClick={() => setCurrent(index)}
-              style={{
-                width: index === current ? 24 : 7,
-                height: 7,
-                padding: 0,
-                borderRadius: 9,
-                border: 0,
-                background:
-                  index === current ? "var(--pink)" : "rgba(255,255,255,.25)",
-              }}
-            />
+            >
+              <span
+                style={{
+                  width: index === current ? 24 : 7,
+                  background:
+                    index === current ? "var(--pink)" : "rgba(255,255,255,.25)",
+                }}
+              />
+            </button>
           ))}
           <button type="button" className="outline sm" onClick={() => step(1)}>
             ›

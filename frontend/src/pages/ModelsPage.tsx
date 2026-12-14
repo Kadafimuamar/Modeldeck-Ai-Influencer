@@ -6,6 +6,7 @@ export const ModelsPage = () => {
   const [models, setModels] = useState<ModelSummary[]>([]);
   const [providers, setProviders] = useState<Record<string, boolean>>({});
   const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     void (async () => {
@@ -15,6 +16,8 @@ export const ModelsPage = () => {
         setProviders(available);
       } catch (cause) {
         setError(cause instanceof Error ? cause.message : "Could not load models.");
+      } finally {
+        setLoading(false);
       }
     })();
   }, []);
@@ -37,7 +40,18 @@ export const ModelsPage = () => {
 
       {error ? <p className="error">{error}</p> : null}
 
-      {groupByTask(models).map(([task, list]) => (
+      {loading ? (
+        <div className="table" aria-hidden="true">
+          {Array.from({ length: 6 }).map((_, index) => (
+            <div key={index} className="table-row">
+              <div className="skel" style={{ minHeight: 18 }} />
+            </div>
+          ))}
+        </div>
+      ) : null}
+
+      {!loading
+        ? groupByTask(models).map(([task, list]) => (
         <section key={task} className="model-section">
           <h2>{taskLabel(task)}</h2>
           <div className="table">
@@ -61,7 +75,8 @@ export const ModelsPage = () => {
             ))}
           </div>
         </section>
-      ))}
+      ))
+      : null}
     </main>
   );
 };

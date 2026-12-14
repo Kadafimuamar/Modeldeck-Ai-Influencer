@@ -1,10 +1,12 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { Link } from "react-router-dom";
 import {
   api,
   type CharacterReference,
   type Influencer,
 } from "../lib/api";
 import { uploadReference } from "../lib/upload";
+import { toast } from "../components/Toast";
 
 const roleLabel = (role: string): string => {
   const map: Record<string, string> = {
@@ -84,8 +86,11 @@ export const InfluencersPage = () => {
       setDescription("");
       setImage(null);
       await reload();
+      toast(`@${handle} created — building the identity kit`);
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not save.");
+      const message = cause instanceof Error ? cause.message : "Could not save.";
+      setError(message);
+      toast(message, "err");
     } finally {
       setBusy(false);
     }
@@ -95,8 +100,11 @@ export const InfluencersPage = () => {
     try {
       await api.deleteInfluencer(id);
       await reload();
+      toast("Character deleted");
     } catch (cause) {
-      setError(cause instanceof Error ? cause.message : "Could not delete.");
+      const message = cause instanceof Error ? cause.message : "Could not delete.";
+      setError(message);
+      toast(message, "err");
     }
   };
 
@@ -226,7 +234,10 @@ export const InfluencersPage = () => {
           </article>
         ))}
         {influencers.length === 0 ? (
-          <p className="muted">No characters yet.</p>
+          <p className="muted">
+            No characters yet. <Link to="/templates">Claim a ready-made look</Link>{" "}
+            or create one above.
+          </p>
         ) : null}
       </div>
     </main>
