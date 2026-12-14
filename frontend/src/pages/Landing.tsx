@@ -3,6 +3,7 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { ARC_IMAGE_HOST, ARC_LOOKS, CAST_WALL, PRODUCT } from "../config";
 import { FeatureCarousel } from "../components/FeatureCarousel";
+import { GitHubIcon } from "../components/GitHubIcon";
 
 /**
  * The landing hero.
@@ -204,6 +205,7 @@ export const Landing = () => {
           {PRODUCT.name}
         </span>
         <div className="row">
+          <GitHubIcon />
           <Link to="/signin" className="muted small">
             Sign in
           </Link>

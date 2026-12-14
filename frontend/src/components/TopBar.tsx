@@ -1,6 +1,7 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { PRODUCT } from "../config";
+import { GitHubIcon } from "./GitHubIcon";
 
 /**
  * The studio's tabs.
@@ -48,6 +49,7 @@ export const TopBar = () => {
       <div className="spacer" />
 
       <div className="row">
+        <GitHubIcon />
         <span className="credits" title="Remaining credit balance">
           {credits.toFixed(2)} cr
         </span>

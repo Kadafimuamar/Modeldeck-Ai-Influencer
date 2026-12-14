@@ -9,9 +9,11 @@ once in `backend/src/mcp/catalog.ts` (FastMCP-style) and served everywhere:
 | SSE discovery | `GET http://127.0.0.1:8787/api/mcp` | IDE clients that probe the stream first |
 | stdio | `npx tsx backend/src/mcp/stdio.ts` (compiled: `node backend/dist/mcp/stdio.js`) | Claude Desktop, Cursor/VS Code local spawn |
 
-Auth is the studio session token everywhere: `Authorization: Bearer <token>`.
-Find it in the studio: DevTools → Application → Local Storage → `modeldeck:token`.
-For SSE clients that cannot set headers, `GET /api/mcp?token=<token>` works too.
+Auth is a bearer token everywhere: `Authorization: Bearer <token>`. Two kinds:
+short-lived session JWTs (12h, from login or the studio's `modeldeck:token` in
+localStorage) and long-lived personal access tokens (`mdk_…`, up to 365 days,
+made for IDEs — see below). For SSE clients that cannot set headers,
+`GET /api/mcp?token=<token>` works too.
 
 ## Quick start
 
@@ -93,6 +95,28 @@ Invoke-RestMethod -Uri http://127.0.0.1:8787/api/mcp -Method Post `
   -Headers @{ Authorization = "Bearer $T" } -ContentType application/json `
   -Body '{"jsonrpc":"2.0","id":3,"method":"tools/call","params":{"name":"generate","arguments":{"modelKey":"flux-2-max","prompt":"a lighthouse at dusk"}}}'
 ```
+
+## Long-lived tokens (for IDEs)
+
+Session JWTs expire after 12 hours — fine for the browser, annoying for an IDE
+config. Mint a personal access token instead (default 365 days, revocable,
+shown once):
+
+```powershell
+$T = "<your session JWT>"
+# create (name it after the machine/IDE)
+Invoke-RestMethod http://127.0.0.1:8787/api/users/tokens -Method Post `
+  -Headers @{ Authorization = "Bearer $T" } -ContentType application/json `
+  -Body '{"name":"cursor-desktop"}'
+# → { "token": "mdk_…", "pat": { "id": "pat_…", "expiresAt": … } }
+# list / revoke
+Invoke-RestMethod http://127.0.0.1:8787/api/users/tokens -Headers @{ Authorization = "Bearer $T" }
+Invoke-RestMethod http://127.0.0.1:8787/api/users/tokens/pat_<id> -Method Delete -Headers @{ Authorization = "Bearer $T" }
+```
+
+Use the `mdk_…` value as `MODELDECK_TOKEN` / the Bearer header. It
+authenticates everywhere the JWT does (REST, MCP HTTP/SSE/stdio); only the
+SHA-256 hash is stored, and revoking kills it instantly.
 
 ## Notes
 

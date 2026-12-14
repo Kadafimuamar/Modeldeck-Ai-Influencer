@@ -384,6 +384,31 @@ label select {
   white-space: nowrap;
   flex: 0 0 auto;
 }
+.icon-link {
+  display: inline-grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  flex: 0 0 auto;
+  border-radius: 10px;
+  color: var(--muted);
+  border: 1px solid transparent;
+  transition:
+    color 0.18s ease,
+    background 0.18s ease,
+    border-color 0.18s ease;
+}
+.icon-link:hover {
+  color: var(--text);
+  background: rgba(255, 255, 255, 0.06);
+  border-color: var(--line);
+  text-decoration: none;
+}
+.icon-link svg {
+  width: 19px;
+  height: 19px;
+  display: block;
+}
 .user-name {
   white-space: nowrap;
   overflow: hidden;

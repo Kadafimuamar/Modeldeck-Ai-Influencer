@@ -19,7 +19,7 @@
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import type { AppContext } from "../context.js";
-import { verifyToken } from "../auth/token.js";
+import { resolveUser } from "./auth.js";
 import { PROMPTS, RESOURCES, TOOLS } from "../mcp/catalog.js";
 import { executeTool, getPrompt, readResource, SERVER_INFO } from "../mcp/executor.js";
 
@@ -54,9 +54,8 @@ const tokenFor = (request: FastifyRequest): string | null => {
 const userForMcp = (context: AppContext, request: FastifyRequest) => {
   const token = tokenFor(request);
   if (!token) return null;
-  const verified = verifyToken(token, context.config.JWT_SECRET);
-  if (!verified.ok) return null;
-  return context.users.findById(verified.claims.sub) ?? null;
+  // Accepts the short-lived session JWT and long-lived PATs alike.
+  return resolveUser(context, token) ?? null;
 };
 
 const handleRpc = async (

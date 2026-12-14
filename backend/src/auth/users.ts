@@ -10,6 +10,14 @@ import { randomBytes, scrypt as scryptCallback, timingSafeEqual } from "node:cry
 import { promisify } from "node:util";
 import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname } from "node:path";
+import {
+  hashPat,
+  newPatSecret,
+  patHashEquals,
+  patMeta,
+  type PatMeta,
+  type PatRecord,
+} from "./pat.js";
 
 const scrypt = promisify(scryptCallback) as (
   password: string,
@@ -28,9 +36,11 @@ export interface User {
   balanceMillicredits: number;
   /** Whether the account passed the age attestation. */
   ageAttestedAt: number | null;
+  /** Long-lived personal access tokens (hashes only — see auth/pat.ts). */
+  pats: PatRecord[];
 }
 
-export type PublicUser = Omit<User, "passwordHash">;
+export type PublicUser = Omit<User, "passwordHash" | "pats">;
 
 interface UserFile {
   version: 1;
@@ -68,6 +78,10 @@ export class UserStore {
       this.file = { version: 1, users: [] };
     }
     if (!Array.isArray(this.file.users)) this.file.users = [];
+    // PATs postdate some account files; a missing array means "no tokens".
+    for (const user of this.file.users) {
+      if (!Array.isArray((user as User).pats)) (user as User).pats = [];
+    }
   }
 
   private persist(): void {
@@ -103,6 +117,7 @@ export class UserStore {
       // generations or a few video clips of real provider spend.
       balanceMillicredits: 500_000,
       ageAttestedAt: null,
+      pats: [],
     };
     this.file.users.push(user);
     this.persist();
@@ -127,9 +142,70 @@ export class UserStore {
     this.persist();
     return user;
   }
+
+  // ── Personal access tokens ────────────────────────────────────────────
+
+  /** Create a PAT. The secret is returned once and never stored. */
+  createPat(
+    userId: string,
+    name: string,
+    expiresAt: number,
+  ): { record: PatRecord; secret: string } | undefined {
+    const user = this.findById(userId);
+    if (!user) return undefined;
+    const secret = newPatSecret();
+    const record: PatRecord = {
+      id: `pat_${randomBytes(8).toString("hex")}`,
+      name: name.trim().slice(0, 60) || "mcp",
+      tokenHash: hashPat(secret),
+      createdAt: Date.now(),
+      expiresAt,
+      lastUsedAt: Date.now(),
+    };
+    user.pats.push(record);
+    this.persist();
+    return { record, secret };
+  }
+
+  /** Metadata for the caller's tokens — never the hashes. */
+  listPats(userId: string): PatMeta[] {
+    return (this.findById(userId)?.pats ?? []).map(patMeta);
+  }
+
+  revokePat(userId: string, patId: string): boolean {
+    const user = this.findById(userId);
+    if (!user) return false;
+    const index = user.pats.findIndex((entry) => entry.id === patId);
+    if (index < 0) return false;
+    user.pats.splice(index, 1);
+    this.persist();
+    return true;
+  }
+
+  /**
+   * Resolve a PAT secret to its owner. Expired and unknown tokens return
+   * undefined. `lastUsedAt` is refreshed at most once per five minutes so
+   * tight MCP polling loops don't rewrite the file on every call.
+   */
+  findByPat(secret: string): { user: User; pat: PatRecord } | undefined {
+    const candidate = hashPat(secret);
+    const now = Date.now();
+    for (const user of this.file.users) {
+      for (const pat of user.pats) {
+        if (!patHashEquals(pat.tokenHash, candidate)) continue;
+        if (pat.expiresAt <= now) return undefined;
+        if (now - pat.lastUsedAt > 5 * 60_000) {
+          pat.lastUsedAt = now;
+          this.persist();
+        }
+        return { user, pat };
+      }
+    }
+    return undefined;
+  }
 }
 
 export const publicUser = (user: User): PublicUser => {
-  const { passwordHash: _passwordHash, ...rest } = user;
+  const { passwordHash: _passwordHash, pats: _pats, ...rest } = user;
   return rest;
 };

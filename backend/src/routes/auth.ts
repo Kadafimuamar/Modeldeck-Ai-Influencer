@@ -6,15 +6,22 @@
  *   GET  /api/auth/me
  *   POST /api/auth/logout
  *   POST /api/users/age-check  { confirmed }
+ *   POST /api/users/tokens     { name, expiresInDays? }   → a long-lived PAT
+ *   GET  /api/users/tokens     the caller's token metadata (no secrets)
+ *   DELETE /api/users/tokens/:id  revoke one token
  *
- * The session token is a short-lived JWT. The account must pass the age
- * attestation before any generation route will accept it.
+ * The session token is a short-lived JWT. Personal access tokens (PATs,
+ * `mdk_…`) are the long-lived credential for MCP/IDE use: they authenticate
+ * everywhere the JWT does and are revocable. Only the hash is ever stored.
+ * The account must pass the age attestation before any generation route
+ * will accept it.
  */
 
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 import { z } from "zod";
 import type { AppContext } from "../context.js";
 import { issueToken, verifyToken } from "../auth/token.js";
+import { isPatFormat, PAT_DEFAULT_DAYS, PAT_MAX_DAYS } from "../auth/pat.js";
 import { publicUser, verifyPassword, type User } from "../auth/users.js";
 
 const registerSchema = z.object({
@@ -32,6 +39,21 @@ const ageCheckSchema = z.object({ confirmed: z.literal(true) });
 
 const TOKEN_TTL_SECONDS = 60 * 60 * 12;
 
+/** Resolve a bearer credential — short-lived JWT or long-lived PAT — to its owner. */
+export const resolveUser = (
+  context: AppContext,
+  rawToken: string,
+): User | undefined => {
+  const token = rawToken.trim();
+  if (!token) return undefined;
+  if (isPatFormat(token)) {
+    return context.users.findByPat(token)?.user;
+  }
+  const verified = verifyToken(token, context.config.JWT_SECRET);
+  if (!verified.ok) return undefined;
+  return context.users.findById(verified.claims.sub);
+};
+
 /** Attach `request.user` when a valid bearer token is present. */
 export const authenticate = (
   context: AppContext,
@@ -44,13 +66,7 @@ export const authenticate = (
     done();
     return;
   }
-  const token = header.slice("Bearer ".length).trim();
-  const verified = verifyToken(token, context.config.JWT_SECRET);
-  if (!verified.ok) {
-    done();
-    return;
-  }
-  const user = context.users.findById(verified.claims.sub);
+  const user = resolveUser(context, header.slice("Bearer ".length));
   if (!user) {
     done();
     return;
@@ -147,5 +163,58 @@ export const registerAuthRoutes = (
     }
     const updated = context.users.update(user.id, { ageAttestedAt: Date.now() });
     return reply.send({ user: updated ? publicUser(updated) : publicUser(user) });
+  });
+
+  // ── Personal access tokens (long-lived MCP credentials) ──────────────
+
+  app.post("/api/users/tokens", async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const parsed = z
+      .object({
+        name: z.string().min(1).max(60),
+        expiresInDays: z.number().int().min(1).max(PAT_MAX_DAYS).optional(),
+      })
+      .safeParse(request.body);
+    if (!parsed.success) {
+      return reply
+        .code(400)
+        .send({ error: "invalid_input", message: parsed.error.issues[0]?.message });
+    }
+    const created = context.users.createPat(
+      user.id,
+      parsed.data.name,
+      Date.now() + (parsed.data.expiresInDays ?? PAT_DEFAULT_DAYS) * 86_400_000,
+    );
+    if (!created) {
+      return reply.code(401).send({ error: "unauthorized", message: "Sign in required." });
+    }
+    // The plaintext secret is returned exactly once — it cannot be recovered.
+    return reply.code(201).send({
+      token: created.secret,
+      pat: {
+        id: created.record.id,
+        name: created.record.name,
+        createdAt: created.record.createdAt,
+        expiresAt: created.record.expiresAt,
+      },
+    });
+  });
+
+  app.get("/api/users/tokens", async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    return reply.send({ pats: context.users.listPats(user.id) });
+  });
+
+  app.delete("/api/users/tokens/:id", async (request, reply) => {
+    const user = requireUser(request, reply);
+    if (!user) return reply;
+    const { id } = request.params as { id: string };
+    const removed = context.users.revokePat(user.id, id);
+    if (!removed) {
+      return reply.code(404).send({ error: "not_found", message: "Unknown token." });
+    }
+    return reply.send({ ok: true });
   });
 };
