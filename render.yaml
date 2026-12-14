@@ -1,21 +1,27 @@
 # Render Blueprint for ModelDeck — https://render.com/docs/blueprint-spec
 #
-# One web service serves the API and the built studio. A persistent disk is
-# required: accounts and generated media live on it, and the job map lives in
-# memory, so this service must stay single-instance.
+# Runs on the free plan: one web service serves the API and the built studio.
+# Free instances have an ephemeral filesystem, so accounts, canvases and
+# generated media reset on every deploy, restart and idle spin-down. That is
+# fine for a demo. For real use, uncomment the disk block below and set
+# `plan: starter` — no code changes are needed.
 services:
   - type: web
     name: modeldeck
     runtime: docker
     dockerfilePath: ./Dockerfile
     dockerContext: .
-    plan: starter
+    plan: free
     healthCheckPath: /api/health
-    disk:
-      name: modeldeck-data
-      # Holds /var/modeldeck/storage (media) and /var/modeldeck/data (stores).
-      mountPath: /var/modeldeck
-      sizeGB: 10
+
+    # Persistent storage. Disks are paid-only, hence commented out. Uncomment
+    # together with `plan: starter` to keep data across deploys and restarts;
+    # the image already writes its stores and media under this path.
+    # disk:
+    #   name: modeldeck-data
+    #   mountPath: /var/modeldeck
+    #   sizeGB: 10
+
     envVars:
       # Session signing key. Render generates one; rotating it signs everyone out.
       - key: JWT_SECRET

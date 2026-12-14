@@ -262,9 +262,9 @@ the provider as unconfigured, and refuses work that needs it with
 ## Deploy
 
 One Render web service serves the API and the built studio. The backend keeps
-its data on disk and its jobs in memory, so it needs a **persistent disk** and
-a **single instance** — which is exactly what Render provides and what a
-serverless host does not.
+its data on disk and its jobs in memory, so it needs a writable filesystem and
+a single instance — which is what Render provides and a serverless host does
+not.
 
 ```powershell
 # from the repository root
@@ -273,9 +273,11 @@ docker run --rm -p 10000:10000 -e JWT_SECRET=local-test-secret-0123456789 modeld
 ```
 
 For Render: push the repository, then **New → Blueprint** and apply
-`render.yaml`. It provisions the service, a 10 GB disk at `/var/modeldeck`, the
-health check, and prompts for `FAL_KEY`. Full steps, verification and
-troubleshooting are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
+`render.yaml`. It runs on the free plan — no disk, so accounts and generated
+media reset whenever the service restarts or wakes from idle. That is enough to
+try the studio. To keep data, uncomment the disk block in `render.yaml` and set
+`plan: starter`. Full steps, verification and troubleshooting are in
+[`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 
