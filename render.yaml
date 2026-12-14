@@ -11,8 +11,6 @@ services:
     dockerContext: .
     plan: starter
     healthCheckPath: /api/health
-    # Deploys restart the process; give an in-flight request time to finish.
-    maxShutdownDelaySeconds: 30
     disk:
       name: modeldeck-data
       # Holds /var/modeldeck/storage (media) and /var/modeldeck/data (stores).

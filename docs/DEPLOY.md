@@ -35,7 +35,6 @@ when media accumulates (`sizeGB` — it can grow, never shrink).
 | Plan | `starter` | Persistent disks are not available on the free plan |
 | Disk | `/var/modeldeck`, 10 GB | `storage/` (media) and `data/` (account stores) |
 | Health check | `/api/health` | Reports which providers have keys |
-| Shutdown delay | 30s | Lets an in-flight request finish on deploy |
 
 The disk is why this runs on **exactly one instance**. Render enforces that
 for disk-backed services, and it is what ModelDeck wants: the JSON stores and
