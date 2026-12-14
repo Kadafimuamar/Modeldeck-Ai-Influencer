@@ -52,6 +52,104 @@ const STEPS = [
   },
 ];
 
+const MODEL_COUNT = 68;
+
+interface PlanModel {
+  name: string;
+  tags: string[];
+}
+
+interface Plan {
+  title: string;
+  line: string;
+  included: Array<{ label: string; on: boolean }>;
+  models: PlanModel[];
+  more: number;
+}
+
+const PLANS: Plan[] = [
+  {
+    title: "Image",
+    line: "31 models across text-to-image and edits.",
+    included: [
+      { label: "Text to image", on: true },
+      { label: "Image to image", on: true },
+      { label: "Face-lock references", on: true },
+      { label: "NSFW tier", on: true },
+      { label: "4K output", on: true },
+    ],
+    models: [
+      { name: "Flux 2 Max", tags: ["4K"] },
+      { name: "Nano Banana Pro", tags: ["4K"] },
+      { name: "GPT Image 2", tags: ["4K"] },
+      { name: "Seedream 4.5", tags: ["4K"] },
+      { name: "Z-Image Turbo", tags: ["4K"] },
+      { name: "Soul 2.0", tags: ["4K"] },
+      { name: "Seedream 5.0 Pro Spicy", tags: ["4K", "SPICY"] },
+      { name: "Z-Image Spicy", tags: ["4K", "SPICY"] },
+    ],
+    more: 23,
+  },
+  {
+    title: "Video",
+    line: "32 models across text, image and edits.",
+    included: [
+      { label: "Text to video", on: true },
+      { label: "Image to video", on: true },
+      { label: "Motion control", on: true },
+      { label: "NSFW tier", on: true },
+      { label: "4K output", on: true },
+    ],
+    models: [
+      { name: "Veo 3.1", tags: [] },
+      { name: "Sora 2 Pro", tags: [] },
+      { name: "Kling 3.0", tags: [] },
+      { name: "Seedance 2.5", tags: [] },
+      { name: "MiniMax H3", tags: ["4K"] },
+      { name: "Wan 2.7", tags: [] },
+      { name: "Wan 3.0 Pro Spicy", tags: ["SPICY"] },
+      { name: "Seedance 2.5 Spicy", tags: ["SPICY"] },
+    ],
+    more: 24,
+  },
+  {
+    title: "Upscale",
+    line: "Topaz, SeedVR and understanding.",
+    included: [
+      { label: "Image upscale", on: true },
+      { label: "Video upscale", on: true },
+      { label: "Image understanding", on: true },
+      { label: "NSFW tier", on: false },
+      { label: "4K output", on: true },
+    ],
+    models: [
+      { name: "Topaz Image", tags: ["4K"] },
+      { name: "Topaz Video", tags: [] },
+      { name: "SeedVR Video", tags: [] },
+      { name: "Bagel", tags: [] },
+    ],
+    more: 0,
+  },
+  {
+    title: "Platform",
+    line: "The studio around the models.",
+    included: [
+      { label: "Workflow canvas", on: true },
+      { label: "Characters & kits", on: true },
+      { label: "AI agent", on: true },
+      { label: "Claude MCP", on: true },
+      { label: "44 ready-made looks", on: true },
+    ],
+    models: [
+      { name: "Canvas boards", tags: [] },
+      { name: "Identity kits", tags: [] },
+      { name: "Plan → approve → run", tags: [] },
+      { name: "MCP + CLI", tags: [] },
+    ],
+    more: 0,
+  },
+];
+
 const FAQ = [
   {
     q: "How much does a generation cost?",
@@ -312,6 +410,60 @@ export const Landing = () => {
                 <span className="step-n">{stepItem.n}</span>
                 <h3>{stepItem.title}</h3>
                 <p className="muted">{stepItem.line}</p>
+              </div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* ── Availability ─────────────────────────────────────────────── */}
+      <section className="sec">
+        <div className="wrap" style={{ textAlign: "center" }}>
+          <span className="eyebrow">Availability</span>
+          <h2 style={{ marginTop: 14 }}>
+            Everything included. <span className="grad-text">Pay per use.</span>
+          </h2>
+          <p className="lead" style={{ margin: "0 auto" }}>
+            No tiers, no locked models. All {MODEL_COUNT} models run on this
+            host — 4K where the provider offers it, and the spicy tier behind
+            the age gate.
+          </p>
+        </div>
+        <div className="wrap">
+          <div className="plans">
+            {PLANS.map((plan) => (
+              <div key={plan.title} className="plan">
+                <h3>{plan.title}</h3>
+                <p className="muted small">{plan.line}</p>
+                <p className="plan-head">Included</p>
+                <ul className="plan-list">
+                  {plan.included.map((item) => (
+                    <li key={item.label} className={item.on ? undefined : "off"}>
+                      <span aria-hidden="true">{item.on ? "✓" : "✕"}</span>
+                      {item.label}
+                    </li>
+                  ))}
+                </ul>
+                <p className="plan-head">Unlimited access</p>
+                <ul className="plan-list models">
+                  {plan.models.map((model) => (
+                    <li key={model.name}>
+                      <span aria-hidden="true" className="tick">✓</span>
+                      {model.name}
+                      {model.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className={tag === "SPICY" ? "badge spicy" : "tag"}
+                        >
+                          {tag}
+                        </span>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+                <Link to="/models" className="muted small">
+                  +{plan.more} more in the catalogue →
+                </Link>
               </div>
             ))}
           </div>
