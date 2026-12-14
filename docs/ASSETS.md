@@ -6,7 +6,7 @@ All assets in ModelDeck are local — nothing is borrowed from any other applica
 
 | Asset | Where it is used | Source |
 |---|---|---|
-| 98 character look images | `backend/data/character-templates.json` | `frontend/public/assets/influencers/*.svg` |
+| 44 character look images | `backend/data/character-templates.json` | `frontend/public/assets/influencers/*.jpg` |
 | 18 landing hero images | `frontend/src/config.ts` → `ARC_LOOKS` | `frontend/public/assets/looks/*.jpg` |
 
 Everything else — the design system, the components, the layout, the canvas,
@@ -18,10 +18,10 @@ the studio — is written for this project.
 
 ```json
 {
-  "version": 1,
-  "count": 98,
+  "version": 2,
+  "count": 44,
   "templates": [
-    { "id": "tpl_001", "label": "Ava", "handle": "ava", "src": "/assets/influencers/ava.svg" }
+    { "id": "tpl_001", "label": "Ava", "handle": "ava", "src": "/assets/influencers/ava.jpg" }
   ]
 }
 ```

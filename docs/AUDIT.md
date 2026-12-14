@@ -14,7 +14,7 @@ application comparison — everything here is ModelDeck's own feature set.
 | Video models | 24 |
 | Upscale models | 4 |
 | Understanding models | 1 |
-| Ready-made character looks | 98 |
+| Ready-made character looks | 44 |
 | Agent subsystems | 5 (chats, plan, jobs, memories, schedules) |
 | Agent endpoints | 21 |
 | Backend API routes | 59 |

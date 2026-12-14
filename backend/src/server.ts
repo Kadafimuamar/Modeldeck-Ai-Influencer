@@ -37,18 +37,36 @@ import type { AppContext } from "./context.js";
  * The template catalogue ships with the repository, but the data directory
  * can live on a mounted volume (`STORAGE_DIR/../data`), which starts empty.
  * Copy the shipped catalogue in on first boot so a fresh volume still has
- * the ready-made looks. An existing file is never overwritten.
+ * the ready-made looks. An existing file is overwritten only when the shipped
+ * catalogue is newer (higher `version`), so a deploy that refreshes the
+ * portraits reaches volumes seeded by an earlier release. User data lives in
+ * the other store files, never in this seed, so overwriting it is safe.
  */
 const seedTemplates = (dataRoot: string): void => {
   const target = join(dataRoot, "character-templates.json");
-  if (existsSync(target)) return;
   const shipped = resolve(
     dirname(fileURLToPath(import.meta.url)),
     "..",
     "data",
     "character-templates.json",
   );
-  if (existsSync(shipped)) copyFileSync(shipped, target);
+  if (!existsSync(shipped)) return;
+  if (existsSync(target)) {
+    try {
+      const current = JSON.parse(readFileSync(target, "utf8")) as { version?: number };
+      const next = JSON.parse(readFileSync(shipped, "utf8")) as { version?: number };
+      if (
+        typeof current.version !== "number" ||
+        typeof next.version !== "number" ||
+        next.version <= current.version
+      ) {
+        return;
+      }
+    } catch {
+      return;
+    }
+  }
+  copyFileSync(shipped, target);
 };
 
 export const buildApp = async (): Promise<Fastify.FastifyInstance> => {

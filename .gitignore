@@ -21,6 +21,7 @@ backend/data/collections.json
 backend/data/canvases.json
 backend/data/agent.json
 .cache/
+.tmp/
 
 # Editor and OS noise
 .DS_Store

@@ -30,7 +30,7 @@ credit pack in between. What a run costs is what the provider charges.
 | Feature | Where |
 |---|---|
 | Studio — image and video tabs, model picker with live prices, prompt bar, reference images | `frontend/src/pages/Studio.tsx` |
-| **Ready-made looks** — 98 characters you can claim in one click | `frontend/src/pages/TemplatesPage.tsx` |
+| **Ready-made looks** — 44 characters you can claim in one click | `frontend/src/pages/TemplatesPage.tsx` |
 | **Canvas** — a node graph; wire one node's output into the next as its reference image | `frontend/src/components/CanvasEditor.tsx` |
 | **Agent** — you write it, an LLM plans it, you approve it, it runs | `frontend/src/pages/AgentPage.tsx` |
 | Characters — your own cast, reusable across every model | `frontend/src/pages/InfluencersPage.tsx` |
@@ -360,14 +360,13 @@ drag; press-and-release is a click.
 
 ## Ready-made looks
 
-98 curated characters live in `backend/data/character-templates.json`. Claiming
+44 curated characters live in `backend/data/character-templates.json`. Claiming
 one from the Templates tab adds it to your characters, where it becomes the
 reference image for any generation.
 
-> **Note:** These are placeholder avatars and images included in the repo.
-> Real character avatars and template images are generated once users start
-> creating their own generations through the studio. Point
-> `character-templates.json` at your own images before serving real users.
+> **Note:** These portraits were generated for this project through its own
+> model pipeline. To serve your own cast, point `character-templates.json` at
+> your own images before serving real users.
 
 That file is data, not code — point it at your own bucket to serve your own
 looks. See `docs/ASSETS.md`, which also covers the landing images and the

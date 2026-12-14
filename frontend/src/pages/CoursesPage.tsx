@@ -15,7 +15,7 @@ const GUIDES = [
   {
     to: "/templates",
     title: "Claim a ready-made look",
-    body: "The Templates tab holds 98 characters. Claim one and it becomes yours, with its handle and its reference image.",
+    body: "The Templates tab holds 44 characters. Claim one and it becomes yours, with its handle and its reference image.",
   },
   {
     to: "/avatar",
