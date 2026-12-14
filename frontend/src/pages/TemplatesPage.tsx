@@ -50,17 +50,26 @@ export const TemplatesPage = () => {
     };
   }, [active]);
 
+  // Shuffled once per catalogue load and then stable, so typing in the
+  // search box filters the same wall instead of re-dealing it.
+  const order = useMemo(() => {
+    const pool = [...templates];
+    for (let i = pool.length - 1; i > 0; i -= 1) {
+      const j = Math.floor(Math.random() * (i + 1));
+      [pool[i], pool[j]] = [pool[j]!, pool[i]!];
+    }
+    return pool;
+  }, [templates]);
+
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
-    // Newest additions first: the catalogue reads back to front.
-    const pool = [...templates].reverse();
-    if (!needle) return pool;
-    return pool.filter(
+    if (!needle) return order;
+    return order.filter(
       (template) =>
         template.label.toLowerCase().includes(needle) ||
         template.handle.includes(needle),
     );
-  }, [templates, query]);
+  }, [order, query]);
 
   const claim = async (template: CharacterTemplate) => {
     setBusy(template.id);
