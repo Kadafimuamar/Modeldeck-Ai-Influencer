@@ -353,7 +353,7 @@ label select {
 /* Full lockup artwork: intrinsic proportions, no cropping. */
 .brand-lockup {
   display: block;
-  height: 44px;
+  height: 88px;
   width: auto;
 }
 .brand {

@@ -1,5 +1,6 @@
 import { Link, NavLink } from "react-router-dom";
 import { useAuth } from "../lib/auth";
+import { PRODUCT } from "../config";
 
 /**
  * The studio's tabs.
@@ -28,7 +29,8 @@ export const TopBar = () => {
   return (
     <header className="topbar">
       <Link to="/studio" className="brand">
-        <img src="/brand-lockup.png" alt="ModelDeck" className="brand-lockup" />
+        <img src="/brand-lockup.png" alt="" className="brand-lockup" />
+        {PRODUCT.name}
       </Link>
 
       <nav className="pill-nav">
