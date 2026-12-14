@@ -28,6 +28,7 @@ import { findModel, publicCatalogue } from "../models/registry.js";
 import { imageTierPrices, priceRun } from "../models/pricing.js";
 import { requireUser } from "./auth.js";
 import { ProviderError } from "../providers/types.js";
+import { applyRealism } from "../prompts/realism.js";
 import type { CharacterReference } from "../data/collections.js";
 
 const generateSchema = z.object({
@@ -226,7 +227,7 @@ export const registerStudioRoutes = (
 
     try {
       const submitted = await provider.submit(model, {
-        prompt: parsed.data.prompt,
+        prompt: applyRealism(parsed.data.prompt, model.task),
         images: parsed.data.images,
         aspectRatio: parsed.data.aspectRatio,
         resolution: parsed.data.resolution,

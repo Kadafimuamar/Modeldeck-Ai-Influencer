@@ -19,6 +19,7 @@ import { findModel } from "../models/registry.js";
 import { priceRun } from "../models/pricing.js";
 import { resolveNodeReferences, type CanvasNode } from "../data/canvases.js";
 import { ProviderError } from "../providers/types.js";
+import { applyRealism } from "../prompts/realism.js";
 
 const nodeSchema = z.object({
   id: z.string().min(1).max(64),
@@ -247,7 +248,7 @@ export const registerCanvasRoutes = (
 
     try {
       const submitted = await provider.submit(model, {
-        prompt: node.data.prompt,
+        prompt: applyRealism(node.data.prompt, model.task),
         images: references.length > 0 ? references : undefined,
         aspectRatio: node.data.aspect,
         resolution: node.data.quality,

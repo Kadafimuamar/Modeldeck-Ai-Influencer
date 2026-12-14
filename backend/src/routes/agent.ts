@@ -41,6 +41,7 @@ import {
 } from "../agent/store.js";
 import { PLANNER_MODELS, planWithLlm } from "../agent/planner.js";
 import { ProviderError } from "../providers/types.js";
+import { applyRealism } from "../prompts/realism.js";
 
 const planSchema = z.object({
   chatId: z.string().min(1),
@@ -516,7 +517,7 @@ const runJob = async (
       return;
     }
     const submitted = await provider.submit(model, {
-      prompt: plan.prompt,
+      prompt: applyRealism(plan.prompt, model.task),
       duration: plan.duration ?? undefined,
     });
     const providerJob = context.jobs.create({
