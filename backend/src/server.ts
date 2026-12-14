@@ -7,8 +7,9 @@
  * service failing to start.
  */
 
-import { join, resolve } from "node:path";
-import { mkdirSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { copyFileSync, existsSync, mkdirSync, readFileSync } from "node:fs";
+import { fileURLToPath } from "node:url";
 import Fastify from "fastify";
 import cors from "@fastify/cors";
 import fastifyStatic from "@fastify/static";
@@ -32,6 +33,24 @@ import { registerCanvasRoutes } from "./routes/canvas.js";
 import { registerAgentRoutes } from "./routes/agent.js";
 import type { AppContext } from "./context.js";
 
+/**
+ * The template catalogue ships with the repository, but the data directory
+ * can live on a mounted volume (`STORAGE_DIR/../data`), which starts empty.
+ * Copy the shipped catalogue in on first boot so a fresh volume still has
+ * the ready-made looks. An existing file is never overwritten.
+ */
+const seedTemplates = (dataRoot: string): void => {
+  const target = join(dataRoot, "character-templates.json");
+  if (existsSync(target)) return;
+  const shipped = resolve(
+    dirname(fileURLToPath(import.meta.url)),
+    "..",
+    "data",
+    "character-templates.json",
+  );
+  if (existsSync(shipped)) copyFileSync(shipped, target);
+};
+
 export const buildApp = async (): Promise<Fastify.FastifyInstance> => {
   // Keys may live in backend/.env. A real environment variable always wins.
   loadEnvFile();
@@ -41,6 +60,7 @@ export const buildApp = async (): Promise<Fastify.FastifyInstance> => {
   // The static media root must exist before the plugin registers it.
   mkdirSync(join(storageRoot, "media"), { recursive: true });
   mkdirSync(dataRoot, { recursive: true });
+  seedTemplates(dataRoot);
 
   const providers = new Map<string, GenerationProvider>([
     ["fal", new FalProvider(config.FAL_KEY)],
@@ -61,6 +81,10 @@ export const buildApp = async (): Promise<Fastify.FastifyInstance> => {
   };
 
   const app = Fastify({
+    // Reference images arrive as base64 data URLs (the upload schema allows
+    // 12 MB of them), so the default 1 MiB body limit would reject a normal
+    // photo before the route ever runs.
+    bodyLimit: 16 * 1024 * 1024,
     logger: {
       level: process.env["LOG_LEVEL"] ?? "info",
       redact: [
@@ -103,6 +127,38 @@ export const buildApp = async (): Promise<Fastify.FastifyInstance> => {
   registerCanvasRoutes(app, context);
   registerAgentRoutes(app, context);
   registerMcpRoutes(app, context);
+
+  // Serving the built studio from the API host keeps every request
+  // same-origin: the client fetches `/api` and `/media` relatively, so a
+  // single URL needs no CORS allowance and no proxy in front of it.
+  const frontendDir = config.FRONTEND_DIR
+    ? resolve(process.cwd(), config.FRONTEND_DIR)
+    : null;
+  if (frontendDir && existsSync(join(frontendDir, "index.html"))) {
+    await app.register(fastifyStatic, {
+      root: frontendDir,
+      prefix: "/",
+      decorateReply: false,
+    });
+    const shell = readFileSync(join(frontendDir, "index.html"));
+    // The studio routes on the client (`/studio`, `/canvas/:id`), so an
+    // unknown GET is a deep link, not a missing file. API and media paths
+    // still answer 404 rather than handing back HTML.
+    app.setNotFoundHandler((request, reply) => {
+      const url = request.raw.url ?? "";
+      const isApiPath = url.startsWith("/api") || url.startsWith("/media");
+      const isRead = request.method === "GET" || request.method === "HEAD";
+      if (!isRead || isApiPath) {
+        return reply.code(404).send({ error: "not_found" });
+      }
+      return reply
+        .code(200)
+        .header("content-type", "text/html; charset=utf-8")
+        // The shell names hashed asset files, so it must not be cached.
+        .header("cache-control", "no-cache")
+        .send(shell);
+    });
+  }
 
   return app;
 };

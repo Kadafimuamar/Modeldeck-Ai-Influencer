@@ -8,8 +8,12 @@ dist/
 .env
 .env.local
 
-# Runtime state: generated media and account data
-storage/
+# Runtime state: generated media and account data.
+#
+# Anchored to this directory on purpose. A bare `storage/` also matched
+# `src/storage/`, which silently kept the media store out of the repository —
+# and out of every clone and container build.
+/storage/
 
 # Editor and OS noise
 .DS_Store

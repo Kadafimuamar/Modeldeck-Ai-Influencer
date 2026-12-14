@@ -17,6 +17,12 @@ const envSchema = z.object({
   /** Where generated media is written. */
   STORAGE_DIR: z.string().min(1).default("./storage"),
 
+  /**
+   * A built frontend to serve from this process. Unset means API only, which
+   * is how local development runs (Vite serves the studio and proxies here).
+   */
+  FRONTEND_DIR: z.string().optional(),
+
   /** Signing key for session tokens. Required outside development. */
   JWT_SECRET: z.string().min(16).default("modeldeck-development-secret-change-me"),
 
@@ -72,7 +78,13 @@ export type Config = z.infer<typeof envSchema> & {
 };
 
 export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
-  const parsed = envSchema.safeParse(env);
+  // Render publishes the service's own public URL. Defaulting the origin to
+  // it means media links are absolute without any manual configuration;
+  // either variable can still be overridden explicitly for a custom domain.
+  const publicOrigin =
+    env["PUBLIC_ORIGIN"]?.trim() || env["RENDER_EXTERNAL_URL"]?.trim();
+  const seeded: NodeJS.ProcessEnv = { ...env, PUBLIC_ORIGIN: publicOrigin };
+  const parsed = envSchema.safeParse(seeded);
   if (!parsed.success) {
     const issues = parsed.error.issues
       .map((issue) => `${issue.path.join(".")}: ${issue.message}`)

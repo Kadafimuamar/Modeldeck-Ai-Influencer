@@ -244,7 +244,8 @@ node --import tsx scripts/generate-model-docs.mjs ../docs/MODEL-REGISTRY.md
 | Variable | Required | Meaning |
 |---|---|---|
 | `PORT` / `HOST` | no | Listen address. Defaults to `127.0.0.1:8787`. |
-| `PUBLIC_ORIGIN` | in production | The origin media URLs are built from. |
+| `PUBLIC_ORIGIN` | in production | The origin media URLs are built from. Defaults to Render's service URL on Render. |
+| `FRONTEND_DIR` | to serve the studio | A built frontend to serve from the API host. Unset means API only. |
 | `JWT_SECRET` | in production | Session token signing key. At least 16 characters. |
 | `FAL_KEY` | for fal models | fal.ai API key. |
 | `OPENAI_API_KEY` | for Sora | OpenAI API key. Sora is not on fal.ai. |
@@ -255,6 +256,26 @@ node --import tsx scripts/generate-model-docs.mjs ../docs/MODEL-REGISTRY.md
 A provider with no key is not a startup failure. The service starts, reports
 the provider as unconfigured, and refuses work that needs it with
 `503 provider_unavailable`.
+
+---
+
+## Deploy
+
+One Render web service serves the API and the built studio. The backend keeps
+its data on disk and its jobs in memory, so it needs a **persistent disk** and
+a **single instance** — which is exactly what Render provides and what a
+serverless host does not.
+
+```powershell
+# from the repository root
+docker build -t modeldeck .
+docker run --rm -p 10000:10000 -e JWT_SECRET=local-test-secret-0123456789 modeldeck
+```
+
+For Render: push the repository, then **New → Blueprint** and apply
+`render.yaml`. It provisions the service, a 10 GB disk at `/var/modeldeck`, the
+health check, and prompts for `FAL_KEY`. Full steps, verification and
+troubleshooting are in [`docs/DEPLOY.md`](docs/DEPLOY.md).
 
 ---
 

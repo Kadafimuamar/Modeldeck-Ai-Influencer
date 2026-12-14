@@ -1,0 +1,48 @@
+# Render Blueprint for ModelDeck — https://render.com/docs/blueprint-spec
+#
+# One web service serves the API and the built studio. A persistent disk is
+# required: accounts and generated media live on it, and the job map lives in
+# memory, so this service must stay single-instance.
+services:
+  - type: web
+    name: modeldeck
+    runtime: docker
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    plan: starter
+    healthCheckPath: /api/health
+    # Deploys restart the process; give an in-flight request time to finish.
+    maxShutdownDelaySeconds: 30
+    disk:
+      name: modeldeck-data
+      # Holds /var/modeldeck/storage (media) and /var/modeldeck/data (stores).
+      mountPath: /var/modeldeck
+      sizeGB: 10
+    envVars:
+      # Session signing key. Render generates one; rotating it signs everyone out.
+      - key: JWT_SECRET
+        generateValue: true
+      # Required: almost every model runs through fal.ai.
+      - key: FAL_KEY
+        sync: false
+      # Optional: Sora video, and the agent's planner unless a model below is set.
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      # Optional: which LLM plans the agent's jobs.
+      - key: AGENT_MODEL
+        sync: false
+      # Optional: reveal the uncensored tier in the model picker (set to 1).
+      - key: ENABLE_SPICY_MODELS
+        sync: false
+      # The only number that sets your markup. See docs/PRICING.md.
+      - key: CREDIT_PRICE_USD
+        value: "0.004"
+      - key: LOG_LEVEL
+        value: info
+
+      # PUBLIC_ORIGIN needs no value: it defaults to Render's service URL so
+      # media links are absolute. Set it if you attach a custom domain.
+      # - key: PUBLIC_ORIGIN
+      #   value: https://modeldeck.example.com

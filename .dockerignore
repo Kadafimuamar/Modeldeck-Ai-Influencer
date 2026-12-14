@@ -1,0 +1,23 @@
+# The image builds its own dependencies and bundles.
+**/node_modules
+**/dist
+**/*.tsbuildinfo
+
+# Secrets: a deployment supplies these as environment variables.
+**/.env
+**/.env.*
+!**/.env.example
+
+# Runtime state. The disk supplies it in deployment; the build never needs it.
+backend/storage
+backend/data/users.json
+backend/data/collections.json
+backend/data/canvases.json
+backend/data/agent.json
+
+# Repository and editor noise
+.git
+.github
+*.log
+.DS_Store
+Thumbs.db
