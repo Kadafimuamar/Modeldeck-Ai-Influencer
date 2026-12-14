@@ -395,7 +395,9 @@ Drive the whole studio from Claude, Cursor or VS Code — 36 tools, 6 resources,
 4 prompts. Full guide: [`docs/MCP.md`](docs/MCP.md).
 
 **1. Get your token** — sign in to the studio, then DevTools → Application →
-Local Storage → `modeldeck:token`.
+Local Storage → `modeldeck:token`. Tired of re-copying it every 12 hours?
+Mint a long-lived `mdk_…` token once instead — see "Long-lived tokens" in
+[`docs/MCP.md`](docs/MCP.md).
 
 **2. Add the server** — paste this into your IDE's MCP config
 (`claude_desktop_config.json`, `.cursor/mcp.json`, or `.vscode/mcp.json`;
@@ -443,6 +445,10 @@ Please read our [Code of Conduct](CODE_OF_CONDUCT.md) before participating.
 ## Security
 
 See [SECURITY.md](SECURITY.md) for how to report vulnerabilities.
+
+## Author
+
+**Akshay Patil** — [@patilakshay111](https://github.com/patilakshay111)
 
 ## License
 

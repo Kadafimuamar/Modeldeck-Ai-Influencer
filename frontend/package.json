@@ -4,7 +4,7 @@
   "private": false,
   "type": "module",
   "description": "ModelDeck studio — web client",
-  "author": "Akshay Patil <opensource@modeldeck.example>",
+  "author": "Akshay Patil (https://github.com/patilakshay111)",
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
