@@ -5,39 +5,29 @@ import { ARC_IMAGE_HOST, ARC_LOOKS, PRODUCT } from "../config";
 import { FeatureCarousel } from "../components/FeatureCarousel";
 
 /**
- * The landing page.
+ * The landing hero.
  *
- * The hero's arc of looks follows this layout: the
- * focused card is centred and full size, its neighbours step away and shrink,
- * and the arc rotates around a large radius.
+ * A coverflow dock: the focused card sits centred, full size, with a glow
+ * ring and a Selected badge; neighbours step away, shrink, tilt toward the
+ * centre and dim. Clicking a neighbour focuses it.
  */
-const ARC_RADIUS = 1500;
-const ARC_STEP_DEG = 10.5;
-/** Cards further out than this are hidden, as the reference does. */
-const ARC_VISIBLE = 3;
+const DOCK_SPACING = 196;
+const DOCK_VISIBLE = 3;
 
-const arcPlace = (index: number, current: number) => {
+const dockPlace = (index: number, current: number) => {
   const count = ARC_LOOKS.length;
-  let offset = current - index;
+  let offset = index - current;
   if (offset > count / 2) offset -= count;
   if (offset < -count / 2) offset += count;
   const away = Math.abs(offset);
-  const angle = (offset * ARC_STEP_DEG * Math.PI) / 180;
+  const dir = offset === 0 ? 0 : offset / away;
   return {
-    x: (Math.sin(angle) * ARC_RADIUS) / 7,
-    y: ((Math.cos(angle) - 1) * ARC_RADIUS) / 14,
-    scale: away === 0 ? 1 : away === 1 ? 0.82 : away === 2 ? 0.7 : 0.6,
+    x: offset * DOCK_SPACING,
+    scale: Math.max(0.52, 1 - 0.15 * away),
+    tilt: dir * -14 * Math.min(away, 2),
+    dim: Math.min(0.62, away * 0.26),
     offset,
-    opacity:
-      away > ARC_VISIBLE
-        ? 0
-        : away === 0
-          ? 1
-          : away === 1
-            ? 0.95
-            : away === 2
-              ? 0.8
-              : 0.6,
+    visible: away <= DOCK_VISIBLE,
     z: 100 - away,
   };
 };
@@ -125,38 +115,52 @@ export const Landing = () => {
         </div>
       </header>
 
-      {/* ── Arc hero ─────────────────────────────────────────────────── */}
+      {/* ── Coverflow dock hero ──────────────────────────────────────────── */}
       <main className="hero dot-grid">
-        <div className="arc" aria-hidden="true">
+        <div className="dock">
           {ARC_LOOKS.map((look, index) => {
-            const place = arcPlace(index, current);
+            const place = dockPlace(index, current);
+            const focused = place.offset === 0;
             return (
               <div
                 key={look.file}
-                className="arc-card"
+                className={`dock-card${focused ? " focused" : ""}`}
                 style={{
-                  transform: `translate(${place.x}px, ${place.y}px) scale(${place.scale})`,
-                  opacity: place.opacity,
+                  transform: `translateX(${place.x}px) scale(${place.scale}) perspective(1100px) rotateY(${place.tilt}deg)`,
                   zIndex: place.z,
-                  background: look.accent,
-                  visibility: place.opacity === 0 ? "hidden" : "visible",
+                  visibility: place.visible ? "visible" : "hidden",
                 }}
+                onClick={focused ? undefined : () => setCurrent(index)}
+                role={focused ? undefined : "button"}
+                aria-label={focused ? undefined : `Show ${look.name}`}
               >
                 <img
                   src={`${ARC_IMAGE_HOST}/${look.file}.jpg`}
                   alt={look.name}
                   decoding="async"
                   fetchPriority={index === current ? "high" : "auto"}
+                  draggable={false}
                 />
-                <span className="arc-shade" />
-                <span className="arc-name">{look.name}</span>
+                <span
+                  className="dock-dim"
+                  style={{ opacity: place.dim }}
+                />
+                {focused ? (
+                  <span className="dock-badge">Selected ✓</span>
+                ) : null}
+                <span className="dock-name">{look.name}</span>
               </div>
             );
           })}
         </div>
 
-        <div className="row" style={{ justifyContent: "center" }}>
-          <button type="button" className="outline sm" onClick={() => step(-1)}>
+        <div className="row dock-controls" style={{ justifyContent: "center" }}>
+          <button
+            type="button"
+            className="dock-arrow"
+            onClick={() => step(-1)}
+            aria-label="Previous look"
+          >
             ‹
           </button>
           {ARC_LOOKS.map((look, index) => (
@@ -167,16 +171,15 @@ export const Landing = () => {
               aria-label={`Show ${look.name}`}
               onClick={() => setCurrent(index)}
             >
-              <span
-                style={{
-                  width: index === current ? 24 : 7,
-                  background:
-                    index === current ? "var(--pink)" : "rgba(255,255,255,.25)",
-                }}
-              />
+              <span className={index === current ? "on" : undefined} />
             </button>
           ))}
-          <button type="button" className="outline sm" onClick={() => step(1)}>
+          <button
+            type="button"
+            className="dock-arrow"
+            onClick={() => step(1)}
+            aria-label="Next look"
+          >
             ›
           </button>
         </div>

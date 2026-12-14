@@ -53,23 +53,51 @@ export const ModelsPage = () => {
       {!loading
         ? groupByTask(models).map(([task, list]) => (
         <section key={task} className="model-section">
-          <h2>{taskLabel(task)}</h2>
+          <div className="model-section-head">
+            <h2>{taskLabel(task)}</h2>
+            <span className="muted small">
+              {list.length} model{list.length === 1 ? "" : "s"}
+            </span>
+          </div>
           <div className="table">
             {list.map((model) => (
-              <div key={model.key} className="table-row">
-                <span className="model-name">
-                  {model.displayName}
-                  {model.available ? "" : " (unavailable)"}
+              <div key={model.key} className="table-row model-row">
+                <span className="model-cell-main">
+                  <span
+                    className={`model-dot${model.available ? " available" : ""}`}
+                    aria-hidden="true"
+                  />
+                  <span className="model-cell-text">
+                    <strong>
+                      {model.displayName}
+                      {model.spicy ? (
+                        <span className="badge spicy">spicy</span>
+                      ) : null}
+                    </strong>
+                    <small className="mono muted">{model.key}</small>
+                  </span>
                 </span>
-                <span className="muted small">key: {model.key}</span>
-                <span className="muted small">
-                  {model.available
-                    ? `${firstPrice(model)} cr`
-                    : (model.unavailableReason ?? "no key on this host")}
+                <span className="model-caps">
+                  {model.acceptsPrompt ? (
+                    <span className="chip ok">prompt</span>
+                  ) : (
+                    <span className="chip off">no prompt</span>
+                  )}
+                  {model.acceptsReferenceImages ? (
+                    <span className="chip ok">reference</span>
+                  ) : null}
                 </span>
-                <span className="muted small">
-                  {model.acceptsPrompt ? "prompt" : "no prompt"}
-                  {model.acceptsReferenceImages ? " · reference" : ""}
+                <span className="model-price">
+                  {model.available ? (
+                    <>
+                      <strong>{firstPrice(model)}</strong>
+                      <small className="muted">cr</small>
+                    </>
+                  ) : (
+                    <small className="muted">
+                      {model.unavailableReason ?? "no key on this host"}
+                    </small>
+                  )}
                 </span>
               </div>
             ))}
