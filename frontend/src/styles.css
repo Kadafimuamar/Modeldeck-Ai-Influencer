@@ -287,17 +287,33 @@ label select {
   position: sticky;
   top: 0;
   z-index: 30;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.topbar::-webkit-scrollbar {
-  display: none;
 }
 .topbar .row {
   flex-wrap: nowrap;
   gap: 14px;
 }
 .topbar .pill-nav {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 28px),
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    #000 0,
+    #000 calc(100% - 28px),
+    transparent
+  );
+}
+.topbar .pill-nav::-webkit-scrollbar {
+  display: none;
+}
+.topbar .pill-nav a {
   flex: 0 0 auto;
 }
 .topbar .pill-nav a {
@@ -308,6 +324,7 @@ label select {
   display: inline-flex;
   align-items: center;
   gap: 9px;
+  flex: 0 0 auto;
   font-family:
     "Space Grotesk",
     "Inter",
@@ -341,6 +358,20 @@ label select {
   padding: 5px 13px;
   font-size: 13px;
   font-weight: 500;
+  white-space: nowrap;
+  flex: 0 0 auto;
+}
+.user-name {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  max-width: 160px;
+  flex: 0 1 auto;
+  min-width: 0;
+}
+.topbar .row > button {
+  white-space: nowrap;
+  flex: 0 0 auto;
 }
 
 /* ── Landing sections ────────────────────────────────────────────────── */
@@ -1172,6 +1203,16 @@ button.model.selected {
   gap: 14px;
   align-items: center;
   margin-bottom: 10px;
+}
+@media (max-width: 560px) {
+  .kit-header {
+    grid-template-columns: 88px 1fr;
+    gap: 10px;
+  }
+  .anchor-thumb {
+    width: 88px;
+    height: 112px;
+  }
 }
 .anchor-thumb {
   width: 110px;

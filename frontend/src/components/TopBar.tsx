@@ -51,7 +51,7 @@ export const TopBar = () => {
         <span className="credits" title="Remaining credit balance">
           {credits.toFixed(2)} cr
         </span>
-        <span className="muted small">{user?.name}</span>
+        <span className="muted small user-name">{user?.name}</span>
         <button type="button" className="outline sm" onClick={signOut}>
           Sign out
         </button>
