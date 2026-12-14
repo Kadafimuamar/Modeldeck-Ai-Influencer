@@ -346,15 +346,9 @@ label select {
   height: 42px;
   border-radius: 13px;
   object-fit: cover;
-  background: #000;
-  /* Gold separation ring: the emblem's own black ground would otherwise
-     dissolve into the near-black bar. Outer glow ties it to the theme. */
-  border: 1.5px solid rgba(216, 178, 90, 0.85);
   box-shadow:
-    0 0 0 1px rgba(0, 0, 0, 0.6),
-    0 4px 18px rgba(0, 0, 0, 0.6),
-    0 0 24px rgba(255, 45, 138, 0.35),
-    0 0 10px rgba(150, 90, 255, 0.35);
+    0 4px 16px rgba(0, 0, 0, 0.55),
+    0 0 20px rgba(255, 45, 138, 0.3);
 }
 .brand {
   font-size: 20px;
