@@ -16,6 +16,7 @@ import { LegalPage } from "./pages/LegalPage";
 import { TopBar } from "./components/TopBar";
 import { AgeGate } from "./components/AgeGate";
 import { Toasts } from "./components/Toast";
+import { DustField } from "./components/DustField";
 import { SpicyStudio } from "./pages/SpicyStudio";
 
 export const App = () => {
@@ -28,6 +29,7 @@ export const App = () => {
   if (!user) {
     return (
       <>
+        <DustField />
         <Routes>
           <Route path="/" element={<Landing />} />
           <Route path="/signin" element={<AuthPage mode="signin" />} />
@@ -43,6 +45,7 @@ export const App = () => {
 
   return (
     <div className="studio-shell">
+      <DustField />
       <TopBar />
       {!user.ageAttestedAt && <AgeGate />}
       <Routes>

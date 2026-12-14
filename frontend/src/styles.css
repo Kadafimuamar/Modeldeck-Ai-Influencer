@@ -2056,6 +2056,22 @@ main.legal {
   color: var(--muted);
 }
 
+/* Fixed ambient particle layer. Content stacks above it. */
+.dust-field {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 0;
+  pointer-events: none;
+  opacity: 0.85;
+}
+.studio-shell,
+.landing {
+  position: relative;
+  z-index: 1;
+}
+
 /* ── Toasts ───────────────────────────────────────────────────────────── */
 
 .toasts {
