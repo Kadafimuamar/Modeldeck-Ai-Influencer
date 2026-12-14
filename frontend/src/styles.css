@@ -341,6 +341,13 @@ label select {
   background: var(--grad-pink);
   box-shadow: 0 4px 16px rgba(255, 45, 138, 0.45);
 }
+.brand img.mark {
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  object-fit: cover;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.55);
+}
 .topbar nav {
   display: flex;
   align-items: center;

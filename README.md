@@ -389,7 +389,9 @@ The studio picks it up with no other change.
 
 ## MCP
 
-`POST /api/mcp`, JSON-RPC 2.0, same bearer token as the rest of the API.
+A spec-complete Model Context Protocol server over Streamable HTTP, in the
+FastMCP style: the catalogue is declared once in
+`backend/src/mcp/catalog.ts` and served over HTTP, SSE and stdio.
 
 ```json
 {
@@ -403,8 +405,18 @@ The studio picks it up with no other change.
 }
 ```
 
-Tools: `list_models`, `list_avatars`, `generate`, `job_status`,
-`credit_balance`.
+`POST /api/mcp` (alias `POST /mcp`), same bearer token as the rest of the API.
+`GET /api/mcp/capabilities` lists the live surface; `GET /api/mcp` is an SSE
+discovery stream. `npm run mcp` in `backend/` starts the stdio bridge
+(`MODELDECK_TOKEN` + `MODELDECK_URL`) for Claude Desktop, Cursor and VS Code —
+see `mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`,
+`claude_desktop_config.example.json` and [`docs/MCP.md`](docs/MCP.md).
+
+36 tools across every feature (catalogue, generation, characters, templates,
+canvases, workflows, plan → approve → run agent), 6 resources
+(`modeldeck://…`), 4 prompts (`image_shoot`, `video_shot`, `character_scene`,
+`canvas_chain`). The studio's **MCP & CLI** page renders the same surface with
+per-IDE configs and a live connection test.
 
 ---
 

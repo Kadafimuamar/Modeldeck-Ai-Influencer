@@ -29,7 +29,7 @@ export const TopBar = () => {
   return (
     <header className="topbar">
       <Link to="/studio" className="brand">
-        <span className="mark" />
+        <img src="/brand-emblem.png" alt="" className="mark" />
         {PRODUCT.name}
       </Link>
 

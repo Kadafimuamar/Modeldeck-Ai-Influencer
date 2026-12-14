@@ -102,7 +102,7 @@ export const Landing = () => {
     <div className="landing">
       <header className="landing-top">
         <span className="brand">
-          <span className="mark" />
+          <img src="/brand-emblem.png" alt="" className="mark" />
           {PRODUCT.name}
         </span>
         <div className="row">
@@ -361,7 +361,7 @@ export const Landing = () => {
 
       <footer className="landing-foot">
         <span className="brand">
-          <span className="mark" />
+          <img src="/brand-emblem.png" alt="" className="mark" />
           {PRODUCT.name}
         </span>
         <div className="row">
