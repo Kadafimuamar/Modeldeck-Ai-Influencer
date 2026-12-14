@@ -92,11 +92,17 @@ export const loadConfig = (env: NodeJS.ProcessEnv = process.env): Config => {
     throw new Error(`Invalid configuration: ${issues}`);
   }
   const value = parsed.data;
+  const corsOrigins = value.CORS_ORIGINS.split(",")
+    .map((origin) => origin.trim())
+    .filter((origin) => origin.length > 0);
+  // The service's own origin is always allowed. In deployment the studio is
+  // served from here, so this is the origin a browser will actually send.
+  if (!corsOrigins.includes(value.PUBLIC_ORIGIN)) {
+    corsOrigins.push(value.PUBLIC_ORIGIN);
+  }
   return {
     ...value,
-    corsOrigins: value.CORS_ORIGINS.split(",")
-      .map((origin) => origin.trim())
-      .filter((origin) => origin.length > 0),
+    corsOrigins,
     providers: {
       fal: Boolean(value.FAL_KEY),
       openai: Boolean(value.OPENAI_API_KEY),

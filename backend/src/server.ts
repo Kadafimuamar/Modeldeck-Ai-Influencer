@@ -97,11 +97,11 @@ export const buildApp = async (): Promise<Fastify.FastifyInstance> => {
 
   await app.register(cors, {
     origin: (origin, callback) => {
-      if (!origin || context.config.corsOrigins.includes(origin)) {
-        callback(null, true);
-        return;
-      }
-      callback(new Error("Origin not allowed."), false);
+      // Never fail the request. A browser sends `Origin` even for same-origin
+      // module scripts, so answering with an error turns a normal asset load
+      // into a 500. Denying simply omits the CORS headers, which is what
+      // actually blocks a foreign origin.
+      callback(null, !origin || context.config.corsOrigins.includes(origin));
     },
     credentials: true,
   });
