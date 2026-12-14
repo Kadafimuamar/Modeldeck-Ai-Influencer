@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { ARC_IMAGE_HOST, ARC_LOOKS, PRODUCT } from "../config";
+import { ARC_IMAGE_HOST, ARC_LOOKS, CAST_WALL, PRODUCT } from "../config";
 import { FeatureCarousel } from "../components/FeatureCarousel";
 
 /**
@@ -236,6 +236,43 @@ export const Landing = () => {
 
       {/* ── Featured ─────────────────────────────────────────────────── */}
       <FeatureCarousel />
+
+      {/* ── Cast wall ────────────────────────────────────────────────── */}
+      <section className="sec cast-sec">
+        <div className="wrap" style={{ textAlign: "center" }}>
+          <span className="eyebrow">Ready-made looks</span>
+          <h2 style={{ marginTop: 14 }}>
+            Meet the <span className="grad-text">cast.</span>
+          </h2>
+          <p className="lead" style={{ margin: "0 auto" }}>
+            Forty-four original faces, each claimable in one click and reusable
+            across every model.
+          </p>
+        </div>
+        <div className="cast-marquee" aria-hidden="true">
+          <div className="cast-track">
+            {[...CAST_WALL, ...CAST_WALL].map((handle, index) => (
+              <span key={`${handle}-${index}`} className="cast-card">
+                <img
+                  src={`/assets/influencers/${handle}.jpg`}
+                  alt=""
+                  loading="lazy"
+                  decoding="async"
+                  draggable={false}
+                />
+                <span className="cast-name">
+                  {handle.charAt(0).toUpperCase() + handle.slice(1)}
+                </span>
+              </span>
+            ))}
+          </div>
+        </div>
+        <div className="hero-cta" style={{ justifyContent: "center" }}>
+          <Link to="/templates" className="primary button-like">
+            Browse all 44 looks
+          </Link>
+        </div>
+      </section>
 
       {/* ── MCP ──────────────────────────────────────────────────────── */}
       <section className="sec">

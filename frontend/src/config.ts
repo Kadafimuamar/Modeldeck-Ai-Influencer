@@ -26,8 +26,23 @@ export interface ArcLook {
 
 export const ARC_IMAGE_HOST = "/assets/looks";
 
-export const ARC_LOOKS: readonly ArcLook[] = [
-  { file: "hero-london-cassia", name: "Cassia", accent: "rgba(255,45,138,.5)" },
+/** Portrait files (under /assets/influencers) featured on the landing wall. */
+export const CAST_WALL: readonly string[] = [
+  "ava",
+  "diya",
+  "veronica",
+  "kavya",
+  "alexa",
+  "priya",
+  "mei",
+  "anya",
+  "yuki",
+  "cassia",
+  "lena",
+  "anaya",
+];
+
+export const ARC_LOOKS: readonly ArcLook[] = [  { file: "hero-london-cassia", name: "Cassia", accent: "rgba(255,45,138,.5)" },
   { file: "hero-beach-ava", name: "Ava", accent: "rgba(170,40,90,.55)" },
   { file: "hero-airport-nina", name: "Nina", accent: "rgba(130,60,220,.55)" },
   { file: "hero-saree-diya", name: "Diya", accent: "rgba(255,45,138,.5)" },

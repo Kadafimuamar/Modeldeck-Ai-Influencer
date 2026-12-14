@@ -698,6 +698,41 @@ label select {
   background: radial-gradient(closest-side, rgba(255, 45, 138, 0.22), transparent 75%);
   pointer-events: none;
 }
+/* Lite-3D aurora: two blurred orbs drifting on GPU-friendly transforms. */
+.hero::after {
+  content: "";
+  position: absolute;
+  width: 640px;
+  height: 640px;
+  left: -180px;
+  top: -160px;
+  background:
+    radial-gradient(closest-side, rgba(150, 90, 255, 0.16), transparent 70%),
+    radial-gradient(closest-side, rgba(255, 45, 138, 0.12), transparent 70%);
+  background-size:
+    420px 420px,
+    520px 520px;
+  background-repeat: no-repeat;
+  background-position:
+    0 0,
+    200px 180px;
+  filter: blur(30px);
+  pointer-events: none;
+  animation: aurora-drift 26s ease-in-out infinite alternate;
+}
+@keyframes aurora-drift {
+  from {
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    transform: translate3d(120px, 90px, 0) scale(1.15);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .hero::after {
+    animation: none;
+  }
+}
 .hero > * {
   position: relative;
 }
@@ -2097,5 +2132,106 @@ main.legal {
 @media (prefers-reduced-motion: reduce) {
   .skel {
     animation: none;
+  }
+}
+
+/* ── Cast wall marquee ────────────────────────────────────────────────── */
+
+.cast-sec {
+  overflow: hidden;
+}
+.cast-marquee {
+  margin-top: 34px;
+  -webkit-mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+  mask-image: linear-gradient(
+    90deg,
+    transparent,
+    #000 8%,
+    #000 92%,
+    transparent
+  );
+}
+.cast-track {
+  display: flex;
+  gap: 14px;
+  width: max-content;
+  animation: cast-scroll 60s linear infinite;
+}
+.cast-marquee:hover .cast-track {
+  animation-play-state: paused;
+}
+@keyframes cast-scroll {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.cast-card {
+  position: relative;
+  flex: 0 0 auto;
+  width: 148px;
+  height: 196px;
+  border-radius: var(--r-lg);
+  overflow: hidden;
+  border: 1px solid var(--line);
+  background: var(--card);
+  transform: perspective(600px) rotateY(0deg);
+  transition:
+    transform 0.3s ease,
+    border-color 0.3s ease,
+    box-shadow 0.3s ease;
+}
+.cast-card:nth-child(even) {
+  transform: perspective(600px) rotateY(-4deg);
+}
+.cast-card:nth-child(3n) {
+  transform: perspective(600px) rotateY(4deg);
+}
+.cast-card:hover {
+  transform: perspective(600px) rotateY(0deg) translateY(-4px) scale(1.03);
+  border-color: rgba(255, 45, 138, 0.55);
+  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.5);
+}
+.cast-card img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+  user-select: none;
+}
+.cast-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(0deg, rgba(10, 4, 8, 0.85), transparent 48%);
+  pointer-events: none;
+}
+.cast-name {
+  position: absolute;
+  left: 12px;
+  bottom: 10px;
+  font-size: 14px;
+  font-weight: 600;
+  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.8);
+  z-index: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .cast-track {
+    animation: none;
+    flex-wrap: wrap;
+    width: auto;
+    justify-content: center;
+  }
+  .cast-card:nth-child(even),
+  .cast-card:nth-child(3n) {
+    transform: none;
   }
 }

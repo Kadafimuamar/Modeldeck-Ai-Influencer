@@ -389,34 +389,44 @@ The studio picks it up with no other change.
 
 ## MCP
 
-A spec-complete Model Context Protocol server over Streamable HTTP, in the
-FastMCP style: the catalogue is declared once in
-`backend/src/mcp/catalog.ts` and served over HTTP, SSE and stdio.
+Drive the whole studio from Claude, Cursor or VS Code — 36 tools, 6 resources,
+4 prompts. Full guide: [`docs/MCP.md`](docs/MCP.md).
+
+**1. Get your token** — sign in to the studio, then DevTools → Application →
+Local Storage → `modeldeck:token`.
+
+**2. Add the server** — paste this into your IDE's MCP config
+(`claude_desktop_config.json`, `.cursor/mcp.json`, or `.vscode/mcp.json`;
+starters are already in the repo), replacing `<token>`:
 
 ```json
-{
-  "jsonrpc": "2.0",
-  "id": 1,
-  "method": "tools/call",
-  "params": {
-    "name": "generate",
-    "arguments": { "modelKey": "flux-2-max", "prompt": "a lighthouse at dusk" }
-  }
-}
+{ "mcpServers": { "modeldeck": {
+  "command": "npx",
+  "args": ["-y", "tsx", "<repo>/backend/src/mcp/stdio.ts"],
+  "env": { "MODELDECK_URL": "http://127.0.0.1:8787", "MODELDECK_TOKEN": "<token>" }
+} } }
 ```
 
-`POST /api/mcp` (alias `POST /mcp`), same bearer token as the rest of the API.
-`GET /api/mcp/capabilities` lists the live surface; `GET /api/mcp` is an SSE
-discovery stream. `npm run mcp` in `backend/` starts the stdio bridge
-(`MODELDECK_TOKEN` + `MODELDECK_URL`) for Claude Desktop, Cursor and VS Code —
-see `mcp.json`, `.vscode/mcp.json`, `.cursor/mcp.json`,
-`claude_desktop_config.example.json` and [`docs/MCP.md`](docs/MCP.md).
+Or point any HTTP client at `POST http://127.0.0.1:8787/api/mcp`
+with header `Authorization: Bearer <token>`.
 
-36 tools across every feature (catalogue, generation, characters, templates,
-canvases, workflows, plan → approve → run agent), 6 resources
-(`modeldeck://…`), 4 prompts (`image_shoot`, `video_shot`, `character_scene`,
-`canvas_chain`). The studio's **MCP & CLI** page renders the same surface with
-per-IDE configs and a live connection test.
+**3. Use it** — restart the IDE, then ask: *"list my models"*,
+*"generate a lighthouse at dusk with flux-2-max"*, *"is job_… done yet?"*.
+The studio's **MCP & CLI** page shows every tool with a live connection test.
+
+**How the assistant picks the right tool** — on connect, your IDE fetches the
+tool list; each tool carries a one-line description, so the model matches your
+words to tools by itself. No manual wiring. A typical run looks like this:
+
+1. you: *"a lighthouse at dusk, cheapest good still"* → model calls
+   `list_models` (sees tasks, prices) → `estimate_cost` → `generate`
+2. `generate` returns a job id immediately, never a file
+3. model polls `job_status` until `status: completed`, then shows the output URLs
+
+Character work inserts `list_characters` first (the anchor image goes into
+`images[]`); multi-step work uses `create_canvas` → `update_canvas` →
+`run_canvas_node`; open-ended requests go through `agent_plan` →
+`agent_approve`.
 
 ---
 
