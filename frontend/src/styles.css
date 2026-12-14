@@ -350,6 +350,12 @@ label select {
     0 4px 16px rgba(0, 0, 0, 0.55),
     0 0 20px rgba(255, 45, 138, 0.3);
 }
+/* Full lockup artwork: intrinsic proportions, no cropping. */
+.brand-lockup {
+  display: block;
+  height: 44px;
+  width: auto;
+}
 .brand {
   font-size: 20px;
 }

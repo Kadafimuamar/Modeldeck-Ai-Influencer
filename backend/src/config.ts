@@ -9,7 +9,10 @@ import { z } from "zod";
 
 const envSchema = z.object({
   PORT: z.coerce.number().int().min(1).max(65535).default(8787),
-  HOST: z.string().min(1).default("127.0.0.1"),
+  // Bind all interfaces by default: PaaS port scanners (Render, etc.) cannot
+  // reach a localhost-only listener and report "no open ports". Local dev is
+  // unaffected (127.0.0.1 still routes through 0.0.0.0).
+  HOST: z.string().min(1).default("0.0.0.0"),
 
   /** Public origin of this service; used to build absolute asset URLs. */
   PUBLIC_ORIGIN: z.string().url().default("http://127.0.0.1:8787"),
