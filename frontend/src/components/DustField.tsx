@@ -1,31 +1,27 @@
 import { useEffect, useRef } from "react";
 
 /**
- * Ambient depth background: a handful of large, dim orbs at different
- * depths drifting almost imperceptibly, each shifting with the pointer and
- * the page scroll in proportion to its depth. Near orbs move more than far
- * ones — that differential is what reads as 3D, without a single sharp
- * dot on screen.
+ * Stage lights from below: a handful of wide, dim colour beams rising from
+ * the bottom edge of the viewport, swaying almost imperceptibly and leaning
+ * with the pointer. No particles, no dots — just light. One static frame
+ * when reduced motion is preferred.
  */
-interface Orb {
+interface Beam {
   x: number;
-  y: number;
-  r: number;
-  depth: number;
+  width: number;
   hue: number;
+  tilt: number;
   alpha: number;
-  vx: number;
-  vy: number;
+  speed: number;
+  phase: number;
 }
 
-const ORBS: Orb[] = [
-  { x: 0.16, y: 0.22, r: 300, depth: 0.35, hue: 320, alpha: 0.1, vx: 0.000008, vy: -0.000006 },
-  { x: 0.84, y: 0.14, r: 240, depth: 0.5, hue: 285, alpha: 0.09, vx: -0.000006, vy: 0.000005 },
-  { x: 0.72, y: 0.62, r: 340, depth: 0.3, hue: 335, alpha: 0.08, vx: 0.000005, vy: 0.000004 },
-  { x: 0.24, y: 0.78, r: 260, depth: 0.65, hue: 300, alpha: 0.1, vx: -0.000007, vy: -0.000005 },
-  { x: 0.52, y: 0.46, r: 420, depth: 0.18, hue: 315, alpha: 0.06, vx: 0.000004, vy: -0.000003 },
-  { x: 0.92, y: 0.88, r: 220, depth: 0.8, hue: 290, alpha: 0.08, vx: -0.000005, vy: 0.000006 },
-  { x: 0.06, y: 0.5, r: 200, depth: 1.0, hue: 330, alpha: 0.07, vx: 0.000006, vy: 0.000007 },
+const BEAMS: Beam[] = [
+  { x: 0.1, width: 0.16, hue: 335, tilt: -10, alpha: 0.14, speed: 0.00016, phase: 0.0 },
+  { x: 0.32, width: 0.12, hue: 305, tilt: 6, alpha: 0.11, speed: 0.00012, phase: 1.7 },
+  { x: 0.52, width: 0.18, hue: 285, tilt: -5, alpha: 0.13, speed: 0.0001, phase: 3.1 },
+  { x: 0.72, width: 0.12, hue: 195, tilt: 9, alpha: 0.09, speed: 0.00014, phase: 4.4 },
+  { x: 0.9, width: 0.15, hue: 265, tilt: -8, alpha: 0.12, speed: 0.00011, phase: 5.6 },
 ];
 
 export const DustField = () => {
@@ -47,19 +43,16 @@ export const DustField = () => {
     };
     resize();
 
-    const orbs = ORBS.map((orb) => ({ ...orb }));
     let mx = 0;
-    let my = 0;
     let ox = 0;
-    let oy = 0;
     const onMove = (event: MouseEvent): void => {
       mx = event.clientX / window.innerWidth - 0.5;
-      my = event.clientY / window.innerHeight - 0.5;
     };
     window.addEventListener("mousemove", onMove);
     window.addEventListener("resize", resize);
 
     let raf = 0;
+    let t = 0;
     const paint = (): void => {
       const { width, height } = canvas;
       context.clearRect(0, 0, width, height);
@@ -67,31 +60,36 @@ export const DustField = () => {
       const scroll =
         window.scrollY /
         Math.max(document.body.scrollHeight - window.innerHeight, 1);
-      for (const orb of orbs) {
-        const x = (orb.x + ox * 0.06 * orb.depth) * width;
-        const y = (orb.y + oy * 0.05 * orb.depth - scroll * 0.12 * orb.depth) * height;
-        const radius = orb.r * dpr;
-        const gradient = context.createRadialGradient(x, y, 0, x, y, radius);
-        gradient.addColorStop(0, `hsla(${orb.hue}, 85%, 62%, ${orb.alpha})`);
-        gradient.addColorStop(1, `hsla(${orb.hue}, 85%, 60%, 0)`);
+      const fade = 1 - scroll * 0.45;
+      for (const beam of BEAMS) {
+        const sway = Math.sin(t * beam.speed * 1000 + beam.phase) * 26 * dpr;
+        const lean = ((beam.tilt + ox * 260) * Math.PI) / 180;
+        const baseX = beam.x * width + sway + ox * 30 * dpr;
+        const baseY = height + 40 * dpr;
+        context.save();
+        context.translate(baseX, baseY);
+        context.rotate(lean);
+        const w = beam.width * width;
+        const gradient = context.createLinearGradient(0, 0, 0, -height);
+        gradient.addColorStop(0, `hsla(${beam.hue}, 90%, 62%, ${beam.alpha * fade})`);
+        gradient.addColorStop(1, `hsla(${beam.hue}, 90%, 60%, 0)`);
         context.fillStyle = gradient;
-        context.beginPath();
-        context.arc(x, y, radius, 0, Math.PI * 2);
-        context.fill();
+        context.fillRect(-w / 2, -height, w, height);
+        context.restore();
       }
+      // floor glow pooled along the bottom edge
+      const floor = context.createRadialGradient(
+        width / 2, height, 0, width / 2, height, width * 0.55,
+      );
+      floor.addColorStop(0, `hsla(320, 85%, 55%, ${0.1 * fade})`);
+      floor.addColorStop(1, "hsla(320, 85%, 50%, 0)");
+      context.fillStyle = floor;
+      context.fillRect(0, 0, width, height);
       context.globalCompositeOperation = "source-over";
     };
     const loop = (): void => {
-      for (const orb of orbs) {
-        orb.x += orb.vx;
-        orb.y += orb.vy;
-        if (orb.x < -0.25) orb.x = 1.25;
-        else if (orb.x > 1.25) orb.x = -0.25;
-        if (orb.y < -0.25) orb.y = 1.25;
-        else if (orb.y > 1.25) orb.y = -0.25;
-      }
+      t += 0.016;
       ox += (mx - ox) * 0.03;
-      oy += (my - oy) * 0.03;
       paint();
       raf = requestAnimationFrame(loop);
     };

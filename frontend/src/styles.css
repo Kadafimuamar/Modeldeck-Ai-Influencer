@@ -6,8 +6,7 @@
  * third-party font.
  */
 
-:root {
-  --bg: #0a0508;
+:root {  --bg: #0a0508;
   --bg-2: #120910;
   --bg-3: #0b0609;
   --card: #170c14;
@@ -31,6 +30,12 @@
 
   --grad-pink: linear-gradient(135deg, var(--pink), var(--pink-2));
   --grad-text: linear-gradient(95deg, var(--pink), var(--pink-3) 55%, var(--pink-2));
+
+  /* Glass system: frosted surfaces over the stage lights. */
+  --glass: rgba(255, 255, 255, 0.055);
+  --glass-blur: blur(14px);
+  --glass-line: rgba(255, 255, 255, 0.12);
+  --glass-hi: inset 0 1px 0 rgba(255, 255, 255, 0.09);
 
   color-scheme: dark;
 }
@@ -2072,6 +2077,40 @@ main.legal {
   z-index: 1;
 }
 
+/* ── Glass surfaces ───────────────────────────────────────────────────
+   Frosted cards over the stage lights: translucent fill, backdrop blur,
+   1px light border, top light reflection. Text tokens are untouched, so
+   contrast is unchanged. */
+.card,
+.template,
+.tool,
+.step,
+.plan,
+.auth-card,
+.composer,
+.modal,
+.agent-log,
+.agent-chats,
+.ag-approve-dock,
+.kit-spec,
+.mention-menu,
+.tile-menu > .menu,
+.canvas-node,
+.pill-nav,
+.toast,
+.model-pane {
+  background: var(--glass);
+  backdrop-filter: var(--glass-blur) saturate(140%);
+  -webkit-backdrop-filter: var(--glass-blur) saturate(140%);
+  border-color: var(--glass-line);
+  box-shadow:
+    var(--glass-hi),
+    0 18px 44px rgba(0, 0, 0, 0.35);
+}
+.template:hover {
+  border-color: rgba(255, 45, 138, 0.5);
+}
+
 /* ── Toasts ───────────────────────────────────────────────────────────── */
 
 .toasts {
@@ -2089,12 +2128,9 @@ main.legal {
   max-width: min(480px, calc(100vw - 48px));
 }
 .toast {
-  background: var(--card-2);
-  border: 1px solid var(--line-strong);
   border-radius: 999px;
   padding: 10px 18px;
   font-size: 14px;
-  box-shadow: 0 18px 44px rgba(0, 0, 0, 0.55);
   animation: toast-in 0.25s ease;
 }
 .toast.ok {
