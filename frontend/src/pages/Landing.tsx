@@ -565,6 +565,14 @@ export const Landing = () => {
           <Link to="/mcp" className="muted small">
             MCP
           </Link>
+          <a
+            href="https://github.com/patilakshay111/Modeldeck-Ai-Influencer/graphs/contributors"
+            target="_blank"
+            rel="noreferrer"
+            className="muted small"
+          >
+            Contributors
+          </a>
         </div>
       </footer>
     </div>
